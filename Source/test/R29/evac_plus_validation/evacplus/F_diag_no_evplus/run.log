@@ -1,0 +1,14 @@
+Process   0 of   0 is running on DESKTOP-GTCUM7J
+Mesh   1 is assigned to Process   0
+Mesh   2 is assigned to Process   0
+ R29s: MESH   2 is embedded, parent=  1
+forrtl: severe (157): Program Exception - access violation
+Image              PC                Routine            Line        Source             
+fdse.exe           00007FF7192B61EF  Unknown               Unknown  Unknown
+fdse.exe           00007FF719827815  Unknown               Unknown  Unknown
+fdse.exe           00007FF7197BC7B1  Unknown               Unknown  Unknown
+fdse.exe           00007FF71986A2B6  Unknown               Unknown  Unknown
+fdse.exe           00007FF71990EB4B  Unknown               Unknown  Unknown
+fdse.exe           00007FF719980030  Unknown               Unknown  Unknown
+KERNEL32.DLL       00007FFEC7A07374  Unknown               Unknown  Unknown
+ntdll.dll          00007FFEC865CC91  Unknown               Unknown  Unknown

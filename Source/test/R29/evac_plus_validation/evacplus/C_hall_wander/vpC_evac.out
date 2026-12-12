@@ -1,0 +1,121 @@
+
+ EVAC+ Evacuation Module (Order MCHS No. 1140)
+ Revision               : (24.09.2026)
+ OpenMP threads         :      1
+ Time step DT, s        :  0.100
+ NLOCAL (local density) :      8
+ Step mode              : WANDER
+ Batch runs (RUNS)      :      100
+ Quantile probability   :   0.9990
+ Random seed            :       42
+ Segments               :      6
+ Exits                  :      6
+ Sources                :     36
+ Agents planned         :      360
+ Initialization time, s :       0.00
+
+ Evacuation summary
+   Elementary links   :      120
+   Agents generated :      360
+   Agents evacuated :      360
+   Agents remaining :        0
+   Steps executed   :      46795
+   Engine wall time, s:      1.028
+   Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
+       0.237       0.586       0.016       0.144       0.011       0.034
+
+ Stochastic batch summary (model sec. 8; order 1140, app. 8, closing paragraph)
+   Runs done / requested :      100 /     100
+   Quantile probability  :   0.9990
+   Order statistic k     :      100
+   T_quantile, s         :      47.70
+   Reference median, s   :      46.80
+   Reference P=0.95, s   :      47.30
+   Sample min / max, s   :      46.00 /     47.70
+   Sample mean, s        :      46.80
+   Sample sigma, s       :       0.34
+   Distribution file     : vpC_evac_dist.csv
+   Protocol number: quantile; per-step outputs (EVA5/csv/protocol) cover run 1
+   Single-run counters below refer to realization #      100
+   Last exit time, s:      46.80
+   Exit EXA1w passed:       60
+   Exit EXA1w last at, s:      41.40
+   Exit EXA1e passed:       60
+   Exit EXA1e last at, s:      46.80
+   Exit EXA2w passed:       60
+   Exit EXA2w last at, s:      42.30
+   Exit EXA2e passed:       60
+   Exit EXA2e last at, s:      46.80
+   Exit EXA3w passed:       60
+   Exit EXA3w last at, s:      42.30
+   Exit EXA3e passed:       60
+   Exit EXA3e last at, s:      46.50
+
+ Boundary diagnostics (t_d = mean/max queue delay (15); t_cr = crowd duration vs estimate (16))
+   Boundary              : EXA1w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.16
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA1e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.17
+     Max  t_d, s         :       0.50
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.19
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.15
+     Max  t_d, s         :       0.30
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.16
+     Max  t_d, s         :       0.30
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.15
+     Max  t_d, s         :       0.30
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+
+ Density balance control (model sec. 9)
+     Comparisons          :      20044
+     Mean epsilon         :    0.03564
+     Max  epsilon (link)  :    0.55556
+     Resynchronizations   :       6332
+
+ Mobility class statistics
+   Class M0-3: generated      216; evacuated      216; remaining        0; last exit at, s:      21.70
+   Class M1: generated       90; evacuated       90; remaining        0; last exit at, s:      22.60
+   Class M2: generated       54; evacuated       54; remaining        0; last exit at, s:      46.80
+
+ Segment balance (placed+entered-handed-over must equal on-segment+exited)
+   A1w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A1e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A2w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A2e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A3w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A3e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0

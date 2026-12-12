@@ -1,0 +1,105 @@
+
+ EVAC+ Evacuation Module (Order MCHS No. 1140)
+ Revision               : (24.09.2026)
+ OpenMP threads         :      1
+ Time step DT, s        :  0.100
+ NLOCAL (local density) :      8
+ Step mode              : FIXED
+ Random seed            :       42
+ Segments               :      6
+ Exits                  :      6
+ Sources                :     36
+ Agents planned         :      360
+ Initialization time, s :       0.00
+
+ Evacuation summary
+   Elementary links   :      120
+   Agents generated :      360
+   Agents evacuated :      360
+   Agents remaining :        0
+   Steps executed   :        463
+   Engine wall time, s:      0.014
+   Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
+       0.004       0.007       0.000       0.002       0.001       0.000
+   Last exit time, s:      46.30
+   Exit EXA1w passed:       60
+   Exit EXA1w last at, s:      41.50
+   Exit EXA1e passed:       60
+   Exit EXA1e last at, s:      46.30
+   Exit EXA2w passed:       60
+   Exit EXA2w last at, s:      41.50
+   Exit EXA2e passed:       60
+   Exit EXA2e last at, s:      46.30
+   Exit EXA3w passed:       60
+   Exit EXA3w last at, s:      41.50
+   Exit EXA3e passed:       60
+   Exit EXA3e last at, s:      46.30
+
+ Boundary diagnostics (t_d = mean/max queue delay (15); t_cr = crowd duration vs estimate (16))
+   Boundary              : EXA1w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.17
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA1e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.16
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.17
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.16
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3w
+     Passed, agents      :       60
+     Mean t_d, s         :       0.17
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3e
+     Passed, agents      :       60
+     Mean t_d, s         :       0.16
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+
+ Density balance control (model sec. 9)
+     Comparisons          :      19248
+     Mean epsilon         :    0.03640
+     Max  epsilon (link)  :    0.55556
+     Resynchronizations   :          0
+
+ Mobility class statistics
+   Class M0-3: generated      216; evacuated      216; remaining        0; last exit at, s:      19.60
+   Class M1: generated       90; evacuated       90; remaining        0; last exit at, s:      21.80
+   Class M2: generated       54; evacuated       54; remaining        0; last exit at, s:      46.30
+
+ Segment balance (placed+entered-handed-over must equal on-segment+exited)
+   A1w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A1e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A2w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A2e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A3w: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0
+   A3e: placed       60; entered        0; queued-out       60; handed-over        0; on-segment        0; balance       0

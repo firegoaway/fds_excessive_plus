@@ -1,0 +1,630 @@
+
+ EVAC+ Evacuation Module (Order MCHS No. 1140)
+ Revision               : (24.09.2026)
+ OpenMP threads         :      1
+ Time step DT, s        :  0.100
+ NLOCAL (local density) :      8
+ Step mode              : FIXED
+ Random seed            :       42
+ Segments               :     12
+ Exits                  :      6
+ Sources                :     36
+ Agents planned         :      720
+ Initialization time, s :       0.00
+ Crowd formed at boundary DA1w t=     0.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     0.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     0.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     2.80 s; duration=     2.70 s; max wait=     1.60 s; area passed=     0.53 m2
+ Crowd dissolved at boundary DA2w t=     2.80 s; duration=     2.70 s; max wait=     1.60 s; area passed=     0.53 m2
+ Crowd dissolved at boundary DA3w t=     2.80 s; duration=     2.70 s; max wait=     1.60 s; area passed=     0.53 m2
+ Crowd formed at boundary DA1w t=     2.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     2.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     2.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     3.10 s; duration=     0.20 s; max wait=     1.80 s; area passed=     0.12 m2
+ Crowd dissolved at boundary DA2w t=     3.10 s; duration=     0.20 s; max wait=     1.80 s; area passed=     0.12 m2
+ Crowd dissolved at boundary DA3w t=     3.10 s; duration=     0.20 s; max wait=     1.80 s; area passed=     0.12 m2
+ Crowd formed at boundary DA1w t=     3.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     3.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     3.50 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     4.60 s; duration=     1.10 s; max wait=     2.90 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA2w t=     4.60 s; duration=     1.10 s; max wait=     2.90 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA3w t=     4.60 s; duration=     1.10 s; max wait=     2.90 s; area passed=     0.20 m2
+ Crowd formed at boundary DA1w t=     5.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     5.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     5.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     5.10 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=     5.10 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=     5.10 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=     5.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     5.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     5.30 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     5.40 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=     5.40 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=     5.40 s; duration=     0.10 s; max wait=     3.00 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=     5.90 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd formed at boundary DA2e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA2e t=     5.90 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd formed at boundary DA3e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA3e t=     5.90 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd formed at boundary EXA1e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary EXA2e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary EXA3e t=     5.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1w t=     6.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     6.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     6.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1e t=     6.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=     6.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=     6.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary EXA1e t=     6.10 s; duration=     0.20 s; max wait=     0.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary EXA2e t=     6.10 s; duration=     0.20 s; max wait=     0.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary EXA3e t=     6.10 s; duration=     0.20 s; max wait=     0.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=     6.30 s; duration=     0.20 s; max wait=     0.40 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=     6.30 s; duration=     0.20 s; max wait=     0.40 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=     6.30 s; duration=     0.20 s; max wait=     0.40 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1w t=     6.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1e t=     6.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA2w t=     6.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA2e t=     6.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA3w t=     6.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA3e t=     6.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=     6.40 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=     6.40 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=     6.40 s; duration=     0.00 s; max wait=     0.40 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=     6.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=     6.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=     6.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1w t=     8.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     8.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     8.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     8.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=     8.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=     8.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=     9.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=     9.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=     9.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=     9.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=     9.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=     9.40 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    10.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    10.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    10.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    10.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    10.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    10.50 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=    11.00 s; duration=     4.20 s; max wait=     3.10 s; area passed=     0.85 m2
+ Crowd dissolved at boundary DA2e t=    11.00 s; duration=     4.20 s; max wait=     3.10 s; area passed=     0.85 m2
+ Crowd dissolved at boundary DA3e t=    11.00 s; duration=     4.20 s; max wait=     3.10 s; area passed=     0.85 m2
+ Crowd formed at boundary DA1e t=    11.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    11.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    11.30 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    11.40 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    11.40 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    11.40 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1e t=    11.70 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    11.70 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    11.70 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    11.80 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    11.80 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    11.80 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    12.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    12.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    12.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    12.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    12.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    12.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    12.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    12.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    12.20 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    12.40 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    12.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA2w t=    12.40 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA2e t=    12.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA3w t=    12.40 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA3e t=    12.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    12.70 s; duration=     0.30 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    12.70 s; duration=     0.30 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    12.70 s; duration=     0.30 s; max wait=     3.20 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    12.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    12.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    12.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1e t=    13.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    13.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    13.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    13.20 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    13.20 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    13.20 s; duration=     0.10 s; max wait=     3.20 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1w t=    13.50 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    13.50 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    13.50 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    14.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    14.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    14.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1w t=    14.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    14.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    14.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    14.20 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=    14.20 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    14.20 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    14.20 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    14.20 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    14.20 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    14.60 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    14.60 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    14.60 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    15.10 s; duration=     0.50 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    15.10 s; duration=     0.50 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    15.10 s; duration=     0.50 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1e t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    15.30 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    15.60 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    15.60 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    15.60 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=    15.90 s; duration=     0.60 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    15.90 s; duration=     0.60 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    15.90 s; duration=     0.60 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    16.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    16.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    16.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    16.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    16.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    16.10 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    16.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    16.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    16.80 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    17.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    17.70 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA2w t=    17.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA2e t=    17.70 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA3w t=    17.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA3e t=    17.70 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    18.00 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    18.00 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    18.00 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    18.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    18.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    18.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    18.30 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    18.30 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    18.30 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    18.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    18.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    18.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    18.40 s; duration=     0.00 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    18.40 s; duration=     0.00 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    18.40 s; duration=     0.00 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    18.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    18.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    18.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    19.30 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    19.30 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    19.30 s; duration=     0.40 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    19.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    19.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    19.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    20.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    20.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    20.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    20.60 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    20.60 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    20.60 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    20.70 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    20.70 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    20.70 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    21.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    21.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    21.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    21.30 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    21.30 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    21.30 s; duration=     0.30 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    21.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    21.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    21.50 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    21.80 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    21.80 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    21.80 s; duration=     0.30 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    21.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    21.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    21.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    22.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    22.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    22.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1e t=    22.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    22.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    22.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    22.50 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    22.50 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    22.50 s; duration=     0.10 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    22.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    22.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    22.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1e t=    23.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    23.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    23.30 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    23.40 s; duration=     0.50 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    23.40 s; duration=     0.50 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    23.40 s; duration=     0.50 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1w t=    23.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    23.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    23.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    24.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=    24.00 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    24.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    24.00 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    24.00 s; duration=     0.10 s; max wait=     3.10 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    24.00 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    24.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    24.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    24.20 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    24.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    24.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    24.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    25.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    25.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    25.10 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    25.30 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2w t=    25.30 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3w t=    25.30 s; duration=     0.20 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    25.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    25.90 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    25.90 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    26.10 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    26.10 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    26.10 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1w t=    26.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    26.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    26.80 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    27.40 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA1e t=    27.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA2w t=    27.40 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA2e t=    27.40 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA3w t=    27.40 s; duration=     0.60 s; max wait=     3.10 s; area passed=     0.10 m2
+ Crowd formed at boundary DA3e t=    27.40 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1w t=    27.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    27.80 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    27.80 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    28.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    28.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    28.10 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA1w t=    28.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA2w t=    28.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA3w t=    28.70 s; duration=     0.90 s; max wait=     3.10 s; area passed=     0.20 m2
+ Crowd formed at boundary DA1w t=    29.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    29.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    29.10 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA1e t=    29.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    29.20 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    29.20 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    29.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2e t=    29.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3e t=    29.40 s; duration=     0.20 s; max wait=     3.30 s; area passed=     0.00 m2
+ Crowd formed at boundary DA1e t=    29.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    29.50 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    29.50 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    30.20 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA2e t=    30.20 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.20 m2
+ Crowd dissolved at boundary DA3e t=    30.20 s; duration=     0.70 s; max wait=     3.30 s; area passed=     0.20 m2
+ Crowd formed at boundary DA1e t=    31.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    31.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    31.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    33.90 s; duration=     4.80 s; max wait=     5.30 s; area passed=     0.97 m2
+ Crowd dissolved at boundary DA2w t=    33.90 s; duration=     4.80 s; max wait=     5.30 s; area passed=     0.97 m2
+ Crowd dissolved at boundary DA3w t=    33.90 s; duration=     4.80 s; max wait=     5.30 s; area passed=     0.97 m2
+ Crowd formed at boundary DA1w t=    34.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2w t=    34.30 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3w t=    34.30 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1w t=    34.80 s; duration=     0.50 s; max wait=     5.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA2w t=    34.80 s; duration=     0.50 s; max wait=     5.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA3w t=    34.80 s; duration=     0.50 s; max wait=     5.30 s; area passed=     0.00 m2
+ Crowd dissolved at boundary DA1e t=    36.90 s; duration=     5.90 s; max wait=     5.20 s; area passed=     1.18 m2
+ Crowd dissolved at boundary DA2e t=    36.90 s; duration=     5.90 s; max wait=     5.20 s; area passed=     1.18 m2
+ Crowd dissolved at boundary DA3e t=    36.90 s; duration=     5.90 s; max wait=     5.20 s; area passed=     1.18 m2
+ Crowd formed at boundary DA1e t=    37.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA2e t=    37.00 s; q_Dmax=   8.12
+ m/min
+ Crowd formed at boundary DA3e t=    37.00 s; q_Dmax=   8.12
+ m/min
+ Crowd dissolved at boundary DA1e t=    37.30 s; duration=     0.30 s; max wait=     5.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA2e t=    37.30 s; duration=     0.30 s; max wait=     5.30 s; area passed=     0.10 m2
+ Crowd dissolved at boundary DA3e t=    37.30 s; duration=     0.30 s; max wait=     5.30 s; area passed=     0.10 m2
+
+ Evacuation summary
+   Elementary links   :      120
+   Agents generated :      720
+   Agents evacuated :      720
+   Agents remaining :        0
+   Steps executed   :        500
+   Engine wall time, s:      0.026
+   Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
+       0.004       0.012       0.001       0.005       0.003       0.001
+   Last exit time, s:      50.00
+   Exit EXA1w passed:      120
+   Exit EXA1w last at, s:      45.20
+   Exit EXA1e passed:      120
+   Exit EXA1e last at, s:      50.00
+   Exit EXA2w passed:      120
+   Exit EXA2w last at, s:      45.20
+   Exit EXA2e passed:      120
+   Exit EXA2e last at, s:      50.00
+   Exit EXA3w passed:      120
+   Exit EXA3w last at, s:      45.20
+   Exit EXA3e passed:      120
+   Exit EXA3e last at, s:      50.00
+
+ Boundary diagnostics (t_d = mean/max queue delay (15); t_cr = crowd duration vs estimate (16))
+   Boundary              : DA1w
+     Passed, agents      :      120
+     Mean t_d, s         :       2.40
+     Max  t_d, s         :       5.30
+     Max queue, agents   :       11
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.50
+     Sum t_cr (16), s    :      14.40
+   Boundary              : DA1e
+     Passed, agents      :      120
+     Mean t_d, s         :       2.20
+     Max  t_d, s         :       5.40
+     Max queue, agents   :       13
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.90
+     Sum t_cr (16), s    :      18.83
+   Boundary              : DA2w
+     Passed, agents      :      120
+     Mean t_d, s         :       2.40
+     Max  t_d, s         :       5.30
+     Max queue, agents   :       11
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.50
+     Sum t_cr (16), s    :      14.40
+   Boundary              : DA2e
+     Passed, agents      :      120
+     Mean t_d, s         :       2.20
+     Max  t_d, s         :       5.40
+     Max queue, agents   :       13
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.90
+     Sum t_cr (16), s    :      18.83
+   Boundary              : DA3w
+     Passed, agents      :      120
+     Mean t_d, s         :       2.40
+     Max  t_d, s         :       5.30
+     Max queue, agents   :       11
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.50
+     Sum t_cr (16), s    :      14.40
+   Boundary              : DA3e
+     Passed, agents      :      120
+     Mean t_d, s         :       2.20
+     Max  t_d, s         :       5.40
+     Max queue, agents   :       13
+     Crowd episodes      :       26
+     Sum t_cr (meas.), s :      16.90
+     Sum t_cr (16), s    :      18.83
+   Boundary              : EXA1w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.25
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA1e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.23
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :       0.20
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.25
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.23
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :       0.20
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.25
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.23
+     Max  t_d, s         :       0.40
+     Max queue, agents   :        3
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :       0.20
+     Sum t_cr (16), s    :       0.00
+
+ Density balance control (model sec. 9)
+     Comparisons          :      28482
+     Mean epsilon         :    0.04531
+     Max  epsilon (link)  :    0.71429
+     Resynchronizations   :          0
+
+ Mobility class statistics
+   Class M0-3: generated      432; evacuated      432; remaining        0; last exit at, s:      37.20
+   Class M1: generated      180; evacuated      180; remaining        0; last exit at, s:      37.60
+   Class M2: generated      108; evacuated      108; remaining        0; last exit at, s:      50.00
+
+ Segment balance (placed+entered-handed-over must equal on-segment+exited)
+   A1w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A1e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A2w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A2e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A3w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A3e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0

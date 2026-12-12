@@ -1,0 +1,19 @@
+A_corridor                         OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B_hall                             OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B0_hall_single_route               OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B2_hall_doors12                    OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+C_hall_wander                      OK  _evac.csv:same _evac_prot.csv:same _evac_dist.csv:same _evac.out:same
+sweep\sw_open_n1080                OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_open_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_open_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w090_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w090_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w120_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w120_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w150_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w150_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w180_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w180_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w240_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w240_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+TOTAL cases 18, mismatches 0

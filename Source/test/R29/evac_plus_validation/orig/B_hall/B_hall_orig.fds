@@ -1,0 +1,75 @@
+&HEAD CHID='B_hall_orig', TITLE='FDS+Evac 5.5.3 orig: case B, hall 40x23 m, 360 persons, 3 aisles, 6 exits' /
+
+Main evacuation mesh: hall x -20..20 m, y -12..11 m, evacuation cell 0.25 m,
+no obstacles inside
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVAC_Z_OFFSET=1.0,
+      EVACUATION=.TRUE., EVAC_HUMANS=.TRUE., ID='MainEvacGrid' /
+
+Door flow field meshes (same XB and IJK as the main evacuation mesh), one per exit
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xm1' /
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xm2' /
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xm3' /
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xp1' /
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xp2' /
+&MESH IJK=160,92,1, XB=-20.0,20.0, -12.0,11.0, 0.4,1.6, EVACUATION=.TRUE., ID='ExitGrid_Xp3' /
+
+&TIME T_END=400.0 /
+&DUMP NFRAMES=200 /
+
+Outflow boundary condition for the evacuation flow fields
+&SURF ID='OUTFLOW', VEL=+0.000001, TAU_V=0.1 /
+
+Six door openings, width 2 m: three on wall x=-20, three on wall x=+20,
+centers on the aisle axes y=-7, y=-0.5, y=+6
+&VENT XB=-20.0,-20.0, -8.0,-6.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB=-20.0,-20.0, -1.5,0.5, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB=-20.0,-20.0,  5.0,7.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0, -8.0,-6.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0, -1.5,0.5, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0,  5.0,7.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+
+&VENT XB=-20.0,-20.0, -8.0,-6.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xm1', EVACUATION=.TRUE. /
+&VENT XB=-20.0,-20.0, -1.5,0.5, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xm2', EVACUATION=.TRUE. /
+&VENT XB=-20.0,-20.0,  5.0,7.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xm3', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0, -8.0,-6.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xp1', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0, -1.5,0.5, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xp2', EVACUATION=.TRUE. /
+&VENT XB= 20.0, 20.0,  5.0,7.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid_Xp3', EVACUATION=.TRUE. /
+
+&EXIT ID='Exit_Xm1', IOR=-1, VENT_FFIELD='ExitGrid_Xm1', XYZ=-19.9, -7.0, 1.0, XB=-20.0,-20.0, -8.0,-6.0, 0.4,1.6 /
+&EXIT ID='Exit_Xm2', IOR=-1, VENT_FFIELD='ExitGrid_Xm2', XYZ=-19.9, -0.5, 1.0, XB=-20.0,-20.0, -1.5,0.5, 0.4,1.6 /
+&EXIT ID='Exit_Xm3', IOR=-1, VENT_FFIELD='ExitGrid_Xm3', XYZ=-19.9,  6.0, 1.0, XB=-20.0,-20.0,  5.0,7.0, 0.4,1.6 /
+&EXIT ID='Exit_Xp1', IOR=+1, VENT_FFIELD='ExitGrid_Xp1', XYZ= 19.9, -7.0, 1.0, XB= 20.0, 20.0, -8.0,-6.0, 0.4,1.6 /
+&EXIT ID='Exit_Xp2', IOR=+1, VENT_FFIELD='ExitGrid_Xp2', XYZ= 19.9, -0.5, 1.0, XB= 20.0, 20.0, -1.5,0.5, 0.4,1.6 /
+&EXIT ID='Exit_Xp3', IOR=+1, VENT_FFIELD='ExitGrid_Xp3', XYZ= 19.9,  6.0, 1.0, XB= 20.0, 20.0,  5.0,7.0, 0.4,1.6 /
+
+Person classes: constant speeds, no scatter (VELOCITY_DIST=0).
+M0-3 analog 1.6667 m/s (100 m/min), M1 analog 1.3333 m/s (80 m/min),
+M2 analog 0.4167 m/s (25 m/min). All other person parameters at FDS+Evac defaults:
+diameter 0.51 m, Tpre = 10 s constant, Tdet = 0, tau = 1.0 s, FCONST_A=2000,
+FCONST_B=0.08, L_NON_SP=0.3, torso 0.30 m, shoulders 0.19 m.
+DENS_INIT=5000 scales the initial-placement attempt budget (used in all cases; needed in case A).
+&PERS ID='P_M03', VELOCITY_DIST=0, VEL_MEAN=1.6667, DENS_INIT=50.0 /
+&PERS ID='P_M1',  VELOCITY_DIST=0, VEL_MEAN=1.3333, DENS_INIT=50.0 /
+&PERS ID='P_M2',  VELOCITY_DIST=0, VEL_MEAN=0.4167, DENS_INIT=50.0 /
+
+Three aisles (bands y within +/-1 m of centers -7, -0.5, +6), persons uniformly
+(random uniform) along x from -18 to 18 within each aisle band.
+On every aisle: 72 persons 1.6667 m/s + 30 persons 1.3333 m/s + 18 persons 0.4167 m/s.
+Agents have no fixed known door: they head for the nearest visible exit (code default).
+
+Aisle y=-7
+&EVAC ID='A1_M03', NUMBER_INITIAL_PERSONS=72, XB=-18.0,18.0, -8.0,-6.0, 0.4,1.6, PERS_ID='P_M03' /
+&EVAC ID='A1_M1',  NUMBER_INITIAL_PERSONS=30, XB=-18.0,18.0, -8.0,-6.0, 0.4,1.6, PERS_ID='P_M1'  /
+&EVAC ID='A1_M2',  NUMBER_INITIAL_PERSONS=18, XB=-18.0,18.0, -8.0,-6.0, 0.4,1.6, PERS_ID='P_M2'  /
+
+Aisle y=-0.5
+&EVAC ID='A2_M03', NUMBER_INITIAL_PERSONS=72, XB=-18.0,18.0, -1.5,0.5, 0.4,1.6, PERS_ID='P_M03' /
+&EVAC ID='A2_M1',  NUMBER_INITIAL_PERSONS=30, XB=-18.0,18.0, -1.5,0.5, 0.4,1.6, PERS_ID='P_M1'  /
+&EVAC ID='A2_M2',  NUMBER_INITIAL_PERSONS=18, XB=-18.0,18.0, -1.5,0.5, 0.4,1.6, PERS_ID='P_M2'  /
+
+Aisle y=+6
+&EVAC ID='A3_M03', NUMBER_INITIAL_PERSONS=72, XB=-18.0,18.0,  5.0,7.0, 0.4,1.6, PERS_ID='P_M03' /
+&EVAC ID='A3_M1',  NUMBER_INITIAL_PERSONS=30, XB=-18.0,18.0,  5.0,7.0, 0.4,1.6, PERS_ID='P_M1'  /
+&EVAC ID='A3_M2',  NUMBER_INITIAL_PERSONS=18, XB=-18.0,18.0,  5.0,7.0, 0.4,1.6, PERS_ID='P_M2'  /
+
+&TAIL /

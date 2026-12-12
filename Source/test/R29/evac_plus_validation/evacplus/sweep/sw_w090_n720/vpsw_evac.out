@@ -1,0 +1,171 @@
+
+ EVAC+ Evacuation Module (Order MCHS No. 1140)
+ Revision               : (24.09.2026)
+ OpenMP threads         :      1
+ Time step DT, s        :  0.100
+ NLOCAL (local density) :      8
+ Step mode              : FIXED
+ Random seed            :       42
+ Segments               :     12
+ Exits                  :      6
+ Sources                :     36
+ Agents planned         :      720
+ Initialization time, s :       0.00
+ Crowd formed at boundary DA1w t=     0.10 s; q_Dmax=   5.88
+ m/min
+ Crowd formed at boundary DA2w t=     0.10 s; q_Dmax=   5.88
+ m/min
+ Crowd formed at boundary DA3w t=     0.10 s; q_Dmax=   5.88
+ m/min
+ Crowd formed at boundary DA1e t=     1.40 s; q_Dmax=   5.88
+ m/min
+ Crowd formed at boundary DA2e t=     1.40 s; q_Dmax=   5.88
+ m/min
+ Crowd formed at boundary DA3e t=     1.40 s; q_Dmax=   5.88
+ m/min
+ Crowd dissolved at boundary DA1w t=   145.40 s; duration=   145.30 s; max wait=   112.40 s; area passed=    12.75 m2
+ Crowd dissolved at boundary DA2w t=   145.40 s; duration=   145.30 s; max wait=   112.40 s; area passed=    12.75 m2
+ Crowd dissolved at boundary DA3w t=   145.40 s; duration=   145.30 s; max wait=   112.40 s; area passed=    12.75 m2
+ Crowd dissolved at boundary DA1e t=   146.40 s; duration=   145.00 s; max wait=   108.60 s; area passed=    12.75 m2
+ Crowd dissolved at boundary DA2e t=   146.40 s; duration=   145.00 s; max wait=   108.60 s; area passed=    12.75 m2
+ Crowd dissolved at boundary DA3e t=   146.40 s; duration=   145.00 s; max wait=   108.60 s; area passed=    12.75 m2
+
+ Evacuation summary
+   Elementary links   :      120
+   Agents generated :      720
+   Agents evacuated :      720
+   Agents remaining :        0
+   Steps executed   :       1529
+   Engine wall time, s:      0.034
+   Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
+       0.009       0.013       0.001       0.004       0.002       0.005
+   Last exit time, s:     152.90
+   Exit EXA1w passed:      120
+   Exit EXA1w last at, s:     151.90
+   Exit EXA1e passed:      120
+   Exit EXA1e last at, s:     152.90
+   Exit EXA2w passed:      120
+   Exit EXA2w last at, s:     151.90
+   Exit EXA2e passed:      120
+   Exit EXA2e last at, s:     152.90
+   Exit EXA3w passed:      120
+   Exit EXA3w last at, s:     151.90
+   Exit EXA3e passed:      120
+   Exit EXA3e last at, s:     152.90
+
+ Boundary diagnostics (t_d = mean/max queue delay (15); t_cr = crowd duration vs estimate (16))
+   Boundary              : DA1w
+     Passed, agents      :      120
+     Mean t_d, s         :      61.13
+     Max  t_d, s         :     112.40
+     Max queue, agents   :       87
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.30
+     Sum t_cr (16), s    :     144.68
+   Boundary              : DA1e
+     Passed, agents      :      120
+     Mean t_d, s         :      58.27
+     Max  t_d, s         :     108.60
+     Max queue, agents   :       84
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.00
+     Sum t_cr (16), s    :     144.68
+   Boundary              : DA2w
+     Passed, agents      :      120
+     Mean t_d, s         :      61.13
+     Max  t_d, s         :     112.40
+     Max queue, agents   :       87
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.30
+     Sum t_cr (16), s    :     144.68
+   Boundary              : DA2e
+     Passed, agents      :      120
+     Mean t_d, s         :      58.27
+     Max  t_d, s         :     108.60
+     Max queue, agents   :       84
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.00
+     Sum t_cr (16), s    :     144.68
+   Boundary              : DA3w
+     Passed, agents      :      120
+     Mean t_d, s         :      61.13
+     Max  t_d, s         :     112.40
+     Max queue, agents   :       87
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.30
+     Sum t_cr (16), s    :     144.68
+   Boundary              : DA3e
+     Passed, agents      :      120
+     Mean t_d, s         :      58.27
+     Max  t_d, s         :     108.60
+     Max queue, agents   :       84
+     Crowd episodes      :        1
+     Sum t_cr (meas.), s :     145.00
+     Sum t_cr (16), s    :     144.68
+   Boundary              : EXA1w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA1e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA2e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3w
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+   Boundary              : EXA3e
+     Passed, agents      :      120
+     Mean t_d, s         :       0.37
+     Max  t_d, s         :       0.60
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+
+ Density balance control (model sec. 9)
+     Comparisons          :      28647
+     Mean epsilon         :    0.06370
+     Max  epsilon (link)  :    0.75258
+     Resynchronizations   :          0
+
+ Mobility class statistics
+   Class M0-3: generated      432; evacuated      432; remaining        0; last exit at, s:     139.10
+   Class M1: generated      180; evacuated      180; remaining        0; last exit at, s:     140.60
+   Class M2: generated      108; evacuated      108; remaining        0; last exit at, s:     152.90
+
+ Segment balance (placed+entered-handed-over must equal on-segment+exited)
+   A1w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A1e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A2w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A2e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A3w: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0
+   A3e: placed      120; entered        0; queued-out      120; handed-over        0; on-segment        0; balance       0

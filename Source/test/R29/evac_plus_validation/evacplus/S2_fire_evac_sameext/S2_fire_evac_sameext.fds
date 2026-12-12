@@ -1,0 +1,5 @@
+&HEAD CHID='s2' TITLE='fire mesh + evac mesh identical extents' /
+&MESH IJK=20,12,4, XB=-10.0,10.0,-6.0,5.5,0.0,2.0 /
+&MESH IJK=20,12,1, XB=-10.0,10.0,-6.0,5.5,0.0,2.0, EVACUATION=.TRUE., EVAC_HUMANS=.TRUE. /
+&TIME T_END=0.2 /
+&TAIL /

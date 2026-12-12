@@ -1,0 +1,78 @@
+ WARNING: PERS M03
+ no DEFAULT_PROPERTIES given
+
+ Fire Dynamics Simulator
+
+ Compilation Date : Fri, 29 Oct 2010
+
+ Version: 5.5.3; MPI Disabled; OpenMP Disabled
+ SVN Revision No. : 7031
+
+ Job TITLE        : FDS+Evac 5.5.3 orig: case A, corridor 40x2 m, 100 persons, exit at x=40
+ Job ID string    : A_corridor_orig
+
+ Time Step:    -40,    Simulation Time:      0.10 s
+ Time Step:    -30,    Simulation Time:      0.20 s
+ Time Step:    -20,    Simulation Time:      0.30 s
+ Time Step:    -10,    Simulation Time:      0.40 s
+ Time Step:     -9,    Simulation Time:      0.41 s
+ Time Step:     -8,    Simulation Time:      0.42 s
+ Time Step:     -7,    Simulation Time:      0.43 s
+ Time Step:     -6,    Simulation Time:      0.44 s
+ Time Step:     -5,    Simulation Time:      0.45 s
+ Time Step:     -4,    Simulation Time:      0.46 s
+ Time Step:     -3,    Simulation Time:      0.47 s
+ Time Step:     -2,    Simulation Time:      0.48 s
+ Time Step:     -1,    Simulation Time:      0.49 s
+ Time Step:      0,    Simulation Time:      0.50 s
+ Time Step:      1,    Simulation Time:      0.05 s
+ Time Step:      2,    Simulation Time:      0.10 s
+ Time Step:      3,    Simulation Time:      0.15 s
+ Time Step:      4,    Simulation Time:      0.20 s
+ Time Step:      5,    Simulation Time:      0.25 s
+ Time Step:      6,    Simulation Time:      0.30 s
+ Time Step:      7,    Simulation Time:      0.35 s
+ Time Step:      8,    Simulation Time:      0.40 s
+ Time Step:      9,    Simulation Time:      0.45 s
+ Time Step:     10,    Simulation Time:      0.50 s
+ Time Step:     20,    Simulation Time:      1.00 s
+ Time Step:     30,    Simulation Time:      1.50 s
+ Time Step:     40,    Simulation Time:      2.00 s
+ Time Step:     50,    Simulation Time:      2.50 s
+ Time Step:     60,    Simulation Time:      3.00 s
+ Time Step:     70,    Simulation Time:      3.50 s
+ Time Step:     80,    Simulation Time:      4.00 s
+ Time Step:     90,    Simulation Time:      4.50 s
+ Time Step:    100,    Simulation Time:      5.00 s
+ Time Step:    200,    Simulation Time:     10.00 s
+ Time Step:    300,    Simulation Time:     15.00 s
+ Time Step:    400,    Simulation Time:     20.00 s
+ Time Step:    500,    Simulation Time:     25.00 s
+ Time Step:    600,    Simulation Time:     30.00 s
+ Time Step:    700,    Simulation Time:     35.00 s
+ Time Step:    800,    Simulation Time:     40.00 s
+ Time Step:    900,    Simulation Time:     45.00 s
+ Time Step:   1000,    Simulation Time:     50.00 s
+ Time Step:   1100,    Simulation Time:     55.00 s
+ Time Step:   1200,    Simulation Time:     60.00 s
+ Time Step:   1300,    Simulation Time:     65.00 s
+ Time Step:   1400,    Simulation Time:     70.00 s
+ Time Step:   1500,    Simulation Time:     75.00 s
+ Time Step:   1600,    Simulation Time:     80.00 s
+ Time Step:   1700,    Simulation Time:     85.00 s
+ Time Step:   1800,    Simulation Time:     90.00 s
+ Time Step:   1900,    Simulation Time:     95.00 s
+ Time Step:   2000,    Simulation Time:    100.00 s
+ Time Step:   2100,    Simulation Time:    105.00 s
+ Time Step:   2200,    Simulation Time:    110.00 s
+ Time Step:   2300,    Simulation Time:    115.00 s
+ Time Step:   2400,    Simulation Time:    120.00 s
+ Time Step:   2500,    Simulation Time:    125.00 s
+ Time Step:   2600,    Simulation Time:    130.00 s
+ Time Step:   2700,    Simulation Time:    135.00 s
+ Time Step:   2800,    Simulation Time:    140.00 s
+ Time Step:   2900,    Simulation Time:    145.00 s
+ Time Step:   3000,    Simulation Time:    150.00 s
+ Time Step:   3001,    Simulation Time:    150.05 s
+
+STOP: FDS completed successfully

@@ -1,0 +1,20 @@
+fire_only        run1 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_only        run2 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_evac_old    run1 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_evac_old    run2 exit=0  STOP: FDS was improperly set-up (CHID: nd)
+fire_evac_orig   run1 exit=0  ERROR: Problem with DUMP line
+fire_evac_orig   run2 exit=0  ERROR: Problem with DUMP line
+fire_evacplus    run1 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_evacplus    run2 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_evacplus_empty run1 exit=0  STOP: FDS completed successfully (CHID: nd)
+fire_evacplus_empty run2 exit=0  STOP: FDS completed successfully (CHID: nd)
+
+fire_only        steps(last rows) 269/269  DT+T identical rows: 269
+                 hrr rows 41/41  identical lines: 41
+fire_evac_old    steps(last rows) 250/1  DT+T identical rows: 1
+                 hrr rows 41/1  identical lines: 1
+fire_evac_orig no output [Errno 2] No such file or directory: 'E:\\FIREGOAWAY\\GitHub\\FDS_source\\FIREMODELS\\fds\\Source\\test\\R29\\evac_plus_validation\\evacplus\\nd\\fire_evac_orig\\run1\\nd_steps.csv'
+fire_evacplus    steps(last rows) 270/272  DT+T identical rows: 3
+                 hrr rows 41/41  identical lines: 1
+fire_evacplus_empty steps(last rows) 271/271  DT+T identical rows: 3
+                 hrr rows 41/41  identical lines: 1

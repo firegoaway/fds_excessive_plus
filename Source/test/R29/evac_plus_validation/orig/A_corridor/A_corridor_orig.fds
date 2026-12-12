@@ -1,0 +1,44 @@
+&HEAD CHID='A_corridor_orig', TITLE='FDS+Evac 5.5.3 orig: case A, corridor 40x2 m, 100 persons, exit at x=40' /
+
+Main evacuation mesh: corridor x 0..40 m, y 0..2 m, evacuation cell 0.25 m
+&MESH IJK=160,8,1, XB=0.0,40.0, 0.0,2.0, 0.4,1.6, EVAC_Z_OFFSET=1.0,
+      EVACUATION=.TRUE., EVAC_HUMANS=.TRUE., ID='MainEvacGrid' /
+
+Door flow field mesh (same XB and IJK as the main evacuation mesh)
+&MESH IJK=160,8,1, XB=0.0,40.0, 0.0,2.0, 0.4,1.6,
+      EVACUATION=.TRUE., ID='ExitGrid' /
+
+&TIME T_END=150.0 /
+&DUMP NFRAMES=150 /
+
+Outflow boundary condition for the evacuation flow fields
+&SURF ID='OUTFLOW', VEL=+0.000001, TAU_V=0.1 /
+
+Exit: full-width opening (2 m) at the end wall x=40 (outer domain boundary)
+&VENT XB=40.0,40.0, 0.0,2.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='MainEvacGrid', EVACUATION=.TRUE. /
+&VENT XB=40.0,40.0, 0.0,2.0, 0.4,1.6, SURF_ID='OUTFLOW', MESH_ID='ExitGrid', EVACUATION=.TRUE. /
+&EXIT ID='ExitA', IOR=+1, VENT_FFIELD='ExitGrid',
+      XYZ=39.9, 1.0, 1.0,
+      XB=40.0,40.0, 0.0,2.0, 0.4,1.6 /
+
+Person class: constant free walking speed 1.6667 m/s (100 m/min, analog of M0-3),
+VELOCITY_DIST=0 means constant speed (no scatter). All other person parameters
+are FDS+Evac defaults: diameter 0.51 m (DIA_MEAN fallback), Tpre = 10 s constant
+(PRE_EVAC_DIST=0, PRE_MEAN=10), Tdet = 0 (DET_MEAN=T_BEGIN), tau = 1.0 s,
+FCONST_A=2000, FCONST_B=0.08, L_NON_SP=0.3, torso 0.30 m, shoulders 0.19 m,
+TAU_ROT=0.2 s, NOISE/door-queue parameters at code defaults.
+DENS_INIT=5000 raises the random-placement attempt budget (documented FDS+Evac
+option, see FDS_EVAC.pdf sample inputs).
+&PERS ID='M03', VELOCITY_DIST=0, VEL_MEAN=1.6667, DENS_INIT=5000.0 /
+
+100 persons uniformly (random uniform within the region) on x 0..11 m, y 0..2 m.
+DEVIATION from the spec (x 0..10): FDS+Evac random sequential placement physically
+jams at ~99 non-overlapping persons in the 10x2 m region (5 p/m2), verified with
+up to 1.36M placement attempts (DENS_INIT=5000); the region is widened to 11 m so
+that all 100 persons can be placed. Only the initial positions are affected.
+&EVAC ID='PersonsA', NUMBER_INITIAL_PERSONS=100,
+      XB=0.0,11.0, 0.0,2.0, 0.4,1.6,
+      PERS_ID='M03',
+      KNOWN_DOOR_NAMES='ExitA', KNOWN_DOOR_PROBS=1.0 /
+
+&TAIL /
