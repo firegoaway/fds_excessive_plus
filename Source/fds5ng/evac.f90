@@ -34,8 +34,12 @@ MODULE EVAC
   IMPLICIT NONE
   !
   CHARACTER(255), PARAMETER :: evacid='$Id$'
-  CHARACTER(255), PARAMETER :: evacrev='$Revision$'
-  CHARACTER(255), PARAMETER :: evacdate='$Date$'
+  ! R29z7: SVN keywords are not expanded in a git repository, so the string
+  ! '$Revision$' held no number and READ(...,'(I5)') in INITIALIZE_EVAC_DUMPS
+  ! failed with "severe (64)" for any case with an evacuation mesh. Values are
+  ! taken from the CHID_evac.out header of the stock FDS 5.5.3 build (SVN 7031).
+  CHARACTER(255), PARAMETER :: evacrev='$Revision: 6977 $'
+  CHARACTER(255), PARAMETER :: evacdate='Tue, 19 Oct 2010'
   !
   PRIVATE
   ! Public subprograms (called from the main program or read or dump)

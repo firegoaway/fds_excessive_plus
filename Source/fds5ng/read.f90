@@ -449,7 +449,12 @@ MESH_LOOP: DO N=1,NMESHES_READ
          
             PROCESS(NM) = CURRENT_MPI_PROCESS
             IF (MYID==0 .AND. USE_MPI) WRITE(LU_ERR,'(A,I3,A,I3)') 'Mesh ',NM,' is assigned to Process ',PROCESS(NM)
-            IF (EVACUATION_ONLY(NM) .AND. USE_MPI) EVAC_PROCESS = NUMPROCS-1
+            ! R29z7: выделенный процесс эвакуации (архитектура FDS+Evac) назначается только
+            ! при реальном распараллеливании. При NUMPROCS=1 единственный процесс иначе
+            ! объявлялся эвакуационным, для пожарной сетки освобождался EXTERIOR и
+            ! обрывалась инициализация (access violation в VELOCITY_BC). Одиночный запуск
+            ! MPI-сборки теперь ведёт себя как последовательная сборка FDS 5.5.3.
+            IF (EVACUATION_ONLY(NM) .AND. USE_MPI .AND. NUMPROCS>1) EVAC_PROCESS = NUMPROCS-1
 
             ! Mesh boundary colors
    
@@ -519,8 +524,10 @@ ENDDO MESH_LOOP
 ! mark it as embedded automatically (no need for user to specify EMBEDDED=.TRUE.)
 AUTO_EMBED_LOOP: DO NM=1,NMESHES
    IF (MESHES(NM)%EMBEDDED_MESH_FLAG) CYCLE AUTO_EMBED_LOOP
+   ! R29z7: сетки эвакуации не участвуют во вложении (как в контуре контроля наложений ниже)
+   IF (EVACUATION_ONLY(NM)) CYCLE AUTO_EMBED_LOOP
    DO NOM=1,NMESHES
-      IF (NOM==NM) CYCLE
+      IF (NOM==NM .OR. EVACUATION_ONLY(NOM)) CYCLE   ! R29z7: родителем не может быть сетка эвакуации
       ! Check strict containment: child must be strictly smaller than parent on at least one side
       IF (MESHES(NM)%XS >= MESHES(NOM)%XS .AND. MESHES(NM)%XF <= MESHES(NOM)%XF .AND. &
           MESHES(NM)%YS >= MESHES(NOM)%YS .AND. MESHES(NM)%YF <= MESHES(NOM)%YF .AND. &
@@ -536,6 +543,27 @@ AUTO_EMBED_LOOP: DO NM=1,NMESHES
       ENDIF
    ENDDO
 ENDDO AUTO_EMBED_LOOP
+
+! R29z7: контроль распределения сеток эвакуации по процессам. В архитектуре FDS+Evac
+! последний процесс резервируется под эвакуацию: все сетки эвакуации должны лежать
+! на нём, пожарные сетки — не лежать. Иначе обмен полями между процессами невозможен,
+! и расчёт завершался аварийно без диагностики.
+IF (USE_MPI .AND. NUMPROCS>1 .AND. ANY(EVACUATION_ONLY)) THEN
+   DO NM=1,NMESHES
+      IF (EVACUATION_ONLY(NM) .AND. PROCESS(NM)/=EVAC_PROCESS) THEN
+         WRITE(LU_ERR,'(A,I3,A,I3,A,I3,A)') 'ERROR: evacuation MESH ',NM,' is on MPI process ',PROCESS(NM), &
+            ', process ',EVAC_PROCESS,' is reserved for evacuation'
+         WRITE(LU_ERR,'(A)') 'List evacuation meshes last and run with one process more than meshes.'
+         CALL SHUTDOWN('Evacuation mesh is not on the reserved evacuation process')
+      ENDIF
+      IF (.NOT.EVACUATION_ONLY(NM) .AND. PROCESS(NM)==EVAC_PROCESS) THEN
+         WRITE(LU_ERR,'(A,I3,A,I3,A)') 'ERROR: fire MESH ',NM,' is on MPI process ',PROCESS(NM), &
+            ' reserved for evacuation'
+         WRITE(LU_ERR,'(A)') 'List evacuation meshes last and run with one process more than meshes.'
+         CALL SHUTDOWN('Fire mesh is on the process reserved for evacuation')
+      ENDIF
+   ENDDO
+ENDIF
 
 ! R28l: наложения мешей, milestone 1 — пропуск мешей, полностью входящих в другой
 ! меш с равным шагом по всем осям (эквивалент удаления строки &MESH), и контроль

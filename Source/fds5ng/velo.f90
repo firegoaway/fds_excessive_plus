@@ -1008,7 +1008,13 @@ WALL_LOOP: DO IW=1,NWC
    IOR = IJKW(4,IW)
     
    IF (NOM/=0 .OR. BOUNDARY_TYPE(IW)==SOLID_BOUNDARY .OR. BOUNDARY_TYPE(IW)==POROUS_BOUNDARY) THEN
-      ACF = ALPHA_CF_W(IW)   ! R29r cut-face: доля площади грани
+      ! R29z7: ALPHA_CF_W выделен только для пожарных сеток, а NO_FLUX исполняется
+      ! и для сеток эвакуации. ACF = 1 возвращает стоковую формулу FDS 5.5.3.
+      IF (EVACUATION_ONLY(NM)) THEN
+         ACF = 1._EB
+      ELSE
+         ACF = ALPHA_CF_W(IW)   ! R29r cut-face: доля площади грани
+      ENDIF
       SELECT CASE(IOR)
          CASE( 1) 
             IF (PREDICTOR) DUUDT =       RFODT*(-UWS(IW)-U(II,JJ,KK))
