@@ -1,0 +1,21 @@
+Process   0 of   0 is running on DESKTOP-GTCUM7J
+Mesh   1 is assigned to Process   0
+Mesh   2 is assigned to Process   0
+ WARNING: PERS P1
+ no DEFAULT_PROPERTIES given
+ MLR_BASED_HRR: Surface BURNER MLRPUA =  5.288E-03 kg/s/m2, CCC = procedural(T,O2)
+ NOTE(R29z2): FORCED dynamic Q limit: DT_TARGET=0.05 s, CFL_TARGET= 0.80 (HRRPUA_MAX=2.500E+05 W/m2)
+
+ Fire Dynamics Simulator
+
+ Compilation Date : null
+
+ Version: EXCESSIVE+ R29p; MPI Enabled; OpenMP Disabled
+ SVN Revision No. :    0
+
+ Job TITLE        : experience G: room 10x6x2.4, fire 2x2 m
+ Job ID string    : nd
+
+ Time Step:    -49,    Simulation Time:      0.00 s
+
+STOP: FDS was improperly set-up (CHID: nd)

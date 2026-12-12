@@ -1,0 +1,4 @@
+@echo off
+call "D:\Intel\oneAPI\setvars.bat" intel64 >nul 2>&1
+cd /d "E:\FIREGOAWAY\GitHub\FDS_source\FIREMODELS\fds\Source\test\R29\evac_plus_validation\evacplus\reg_room_fire_new"
+..\fdse_new.exe room_fire.fds > run.log 2>&1

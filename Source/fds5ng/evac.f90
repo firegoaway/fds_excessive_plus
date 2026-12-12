@@ -1521,7 +1521,11 @@ CONTAINS
          SMOKE_MIN_SPEED_VISIBILITY = 0.01_EB  ! No divisions by zero
       END IF
 
-      IF (.NOT. NOT_RANDOM .AND. MYID==MAX(0,EVAC_PROCESS)) THEN    ! Initialize the generator randomly
+      ! R29z8: при EVAC+ генератор не инициируется от системных часов. Инициализация от часов
+      ! выполняется до INITIAL_NOISE и делала случайное возмущение поля скорости пожарной
+      ! сетки (а с ним и весь расчёт пожара) невоспроизводимым от прогона к прогону.
+      ! Движок EVAC+ задаёт фиксированное зерно сам (EVAC_PLUS_INITIALIZE).
+      IF (.NOT. NOT_RANDOM .AND. MYID==MAX(0,EVAC_PROCESS) .AND. .NOT.EVAC_PLUS) THEN    ! Initialize the generator randomly
          CALL RANDOM_SEED(size=size_rnd)
          ALLOCATE(seed_rnd(size_rnd),STAT=IZERO)
          CALL ChkMemErr('READ_EVAC','seed_rnd',IZERO)

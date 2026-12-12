@@ -11,7 +11,8 @@ src = '..' + bs + '..' + bs + 'Source' + bs + 'fds5ng' + bs
 L = ['@echo off',
      'call "D:' + bs + 'Intel' + bs + 'oneAPI' + bs + 'setvars.bat" intel64 >nul 2>&1',
      'cd /d "%~dp0"']
-for f in ('evac', 'read', 'velo', 'main'):
+FILES = ('init', 'evac', 'read', 'velo', 'main')   # R29z8: добавлен init.f90 (переключение указателей сетки)
+for f in FILES:
     L.append('echo === R29z7 compile %s.f90 ===' % f)
     L.append('ifx /c /D_WIN32 /O2 /I"%s' % mpi + bs + 'include' + bs + 'mpi" /I"%s' % mpi + bs + 'include" '
              '/wrap-margin- /module:"%CD%" /object:"%CD%' + bs + '%s.obj" %s%s.f90 > compile_r29z7_%s.log 2>&1' % (f, src, f, f))

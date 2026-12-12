@@ -1,0 +1,48 @@
+
+ EVAC+ Evacuation Module (Order MCHS No. 1140)
+ Revision               : (24.09.2026)
+ OpenMP threads         :      1
+ Time step DT, s        :  0.100
+ NLOCAL (local density) :      8
+ Step mode              : FIXED
+ Random seed            :       42
+ Segments               :      1
+ Exits                  :      1
+ Sources                :      1
+ Agents planned         :       20
+ Initialization time, s :       0.00
+
+ Evacuation summary
+   Elementary links   :        8
+   Agents generated :       20
+   Agents evacuated :       20
+   Agents remaining :        0
+   Steps executed   :         32
+   Engine wall time, s:      0.001
+   Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
+       0.000       0.001       0.000       0.000       0.000       0.000
+   Last exit time, s:       3.20
+   Exit EX1 passed:       20
+   Exit EX1 last at, s:       3.20
+
+ Boundary diagnostics (t_d = mean/max queue delay (15); t_cr = crowd duration vs estimate (16))
+   Boundary              : EX1
+     Passed, agents      :       20
+     Mean t_d, s         :       0.14
+     Max  t_d, s         :       0.20
+     Max queue, agents   :        2
+     Crowd episodes      :        0
+     Sum t_cr (meas.), s :       0.00
+     Sum t_cr (16), s    :       0.00
+
+ Density balance control (model sec. 9)
+     Comparisons          :         66
+     Mean epsilon         :    0.05491
+     Max  epsilon (link)  :    0.50000
+     Resynchronizations   :          0
+
+ Mobility class statistics
+   Class M0-3: generated       20; evacuated       20; remaining        0; last exit at, s:       3.20
+
+ Segment balance (placed+entered-handed-over must equal on-segment+exited)
+   S1: placed       20; entered        0; queued-out       20; handed-over        0; on-segment        0; balance       0

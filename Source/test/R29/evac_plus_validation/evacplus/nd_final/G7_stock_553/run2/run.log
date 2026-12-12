@@ -1,0 +1,16 @@
+ WARNING: PERS P1
+ no DEFAULT_PROPERTIES given
+
+ Fire Dynamics Simulator
+
+ Compilation Date : Fri, 29 Oct 2010
+
+ Version: 5.5.3; MPI Disabled; OpenMP Disabled
+ SVN Revision No. : 7031
+
+ Job TITLE        : experience G: room 10x6x2.4, fire 2x2 m
+ Job ID string    : nd
+
+ Time Step:    -49,    Simulation Time:      0.00 s
+
+STOP: FDS was improperly set-up

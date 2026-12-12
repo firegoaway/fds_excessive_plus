@@ -18,9 +18,9 @@
    Agents evacuated :      360
    Agents remaining :        0
    Steps executed   :        463
-   Engine wall time, s:      0.005
+   Engine wall time, s:      0.015
    Phase time, s: [0-2 counts/densities/lists] [3a move(OpenMP)] [3b queues] [4 recount] [5 sweep] [6+7 control/protocol]
-       0.001       0.004       0.000       0.000       0.000       0.000
+       0.004       0.003       0.001       0.003       0.001       0.003
    Last exit time, s:      46.30
    Exit EXA1w passed:       60
    Exit EXA1w last at, s:      41.50

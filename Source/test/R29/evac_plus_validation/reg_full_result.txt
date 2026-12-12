@@ -1,0 +1,27 @@
+F_fire_single        removed  44,  333 s: STOP: FDS completed successfully (CHID: 54483d3d)
+F_fire_single_rep    removed  44,  333 s: STOP: FDS completed successfully (CHID: 54483d3d)
+reg_room_fire_new    removed  25,   65 s: STOP: FDS completed successfully (CHID: room_fire)
+
+pure fire new vs a6b6 (numeric columns):
+  54483d3d_devc.csv            IDENTICAL (291 rows)
+  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+joint run 1 vs pure fire (whole files):
+  54483d3d_devc.csv            IDENTICAL (291 rows)
+  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+  54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
+joint run 2 vs joint run 1 (whole files):
+  54483d3d_devc.csv            IDENTICAL (291 rows)
+  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+  54483d3d_evac.csv            IDENTICAL (362 rows)
+  54483d3d_evac.out            DIFFERENT (99/99 rows)
+  54483d3d_evac_prot.csv       IDENTICAL (85 rows)
+joint evac vs drill scenario B:
+  evac.csv (time..end columns) DIFFERENT (402/362 rows)
+room_fire new vs a6b6:
+  room_fire_devc.csv           IDENTICAL (15 rows)
+  room_fire_hrr.csv            IDENTICAL (18 rows)
+  room_fire_steps.csv          DIFFERENT (7/7 rows)

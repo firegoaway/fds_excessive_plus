@@ -1,0 +1,205 @@
+
+ Fire Dynamics Simulator
+
+ Compilation Date : Fri, 29 Oct 2010
+ Version          : 5.5.3 Serial
+
+ OpenMP Disabled
+
+ SVN Revision No. : 7031
+
+ Job TITLE        : experience G: room 10x6x2.4, fire 2x2 m
+ Job ID string    : nd
+
+
+ Grid Dimensions, Mesh     1
+
+   Cells in the X Direction            50
+   Cells in the Y Direction            30
+   Cells in the Z Direction            10
+
+
+ Physical Dimensions, Mesh     1
+
+   Length (m)                       10.000
+   Width  (m)                        6.000
+   Height (m)                        2.400
+   Initial Time Step (s)            0.217
+
+ Grid Dimensions, Mesh     2
+
+   Cells in the X Direction            50
+   Cells in the Y Direction            30
+   Cells in the Z Direction             1
+
+
+ Physical Dimensions, Mesh     2
+
+   Length (m)                       10.000
+   Width  (m)                        6.000
+   Height (m)                        2.400
+   Initial Time Step (s)            0.010
+
+
+ Miscellaneous Parameters
+
+   Simulation Start Time (s)          0.0
+   Simulation End Time (s)           10.0
+   LES Calculation
+   Smagorinsky Constant              0.20
+   Turbulent Prandtl Number          0.50
+   Turbulent Schmidt Number          0.50
+   Ambient Temperature (C)          20.00
+
+
+ Species Information
+
+   MIXTURE_FRACTION_1            
+   Mixture Fraction Variable
+   Initial Mass Fraction            0.000
+
+   MIXTURE_FRACTION_2            
+   Mixture Fraction Variable
+   Initial Mass Fraction            0.000
+
+
+ Gas Phase Reaction Information
+
+   Complete (CO2 Production) Reaction
+   Mixture Fraction Reaction
+   Molecular Weight, Fuel (g/mol)   44.00
+   Heat of Combustion (kJ/kg)      47281.
+   Stoich. Coeff., O_2              4.963
+   Stoich. Coeff., CO_2             2.964
+   Stoich. Coeff., H2O              3.998
+   Stoich. Coeff., Soot             0.040
+   Stoich. Coeff., N_2              0.000
+   Stoichiometric Value of Z        0.061
+
+   Null (Extinction) Reaction
+   Mixture Fraction Reaction
+   Molecular Weight, Fuel (g/mol)   44.00
+   Heat of Combustion (kJ/kg)          0.
+   Stoich. Coeff., O_2              0.000
+   Stoich. Coeff., CO_2             0.000
+   Stoich. Coeff., H2O              0.000
+   Stoich. Coeff., Soot             0.000
+   Stoich. Coeff., N_2              0.000
+   Stoichiometric Value of Z        1.000
+
+
+ Material Information
+
+
+ Surface Conditions
+
+   0 INERT (DEFAULT)
+     Wall or Vent Temperature (C)    20.0
+
+   1 BURNER
+     Wall or Vent Temperature (C)    20.0
+     HRR Per Unit Area (kW/m2)        250.0
+
+   2 OPEN
+     Passive Vent to Atmosphere
+
+   3 MIRROR
+     Symmetry Plane
+
+   4 INTERPOLATED
+
+   5 PERIODIC
+
+   6 HVAC
+
+
+ PLOT3D Information
+
+   Sampling Interval (s)               2.0
+
+   1 Quantity: TEMPERATURE
+   2 Quantity: U-VELOCITY
+   3 Quantity: V-VELOCITY
+   4 Quantity: W-VELOCITY
+   5 Quantity: HRRPUV
+
+
+ Radiation Model Information
+
+   Number of control angles  104
+   Time step increment         3
+   Angle increment             5
+   Theta band N_phi   Solid angle
+     1:        4  0.12
+     2:       12  0.11
+     3:       16  0.13
+     4:       20  0.12
+     5:       20  0.12
+     6:       16  0.13
+     7:       12  0.11
+     8:        4  0.12
+   Using gray gas absorption.
+   Mean beam length  1.063 m
+ 
+ 
+       Time Step     -49   December 12, 2026  21:46:58
+       ----------------------------------------------
+       Mesh    1, Cycle       0
+       CPU/step:     0.000 s, Total CPU:      0.00 s
+       Time step:  0.21691 s, Total time:     0.00 s
+       Max CFL number:  0.00E+00 at (  0,  0,  0)
+       Max divergence:  0.00E+00 at (  0,  0,  0)
+       Min divergence:  0.00E+00 at (  0,  0,  0)
+       Mesh    2, Cycle       1
+       CPU/step:     0.016 s, Total CPU:      0.02 s
+       Time step:  0.01000 s, Total time:     0.01 s
+       Max CFL number:  0.00E+00 at (  0,  0,  0)
+       Max divergence:  0.00E+00 at ( 50, 30,  1)
+       Min divergence:  0.00E+00 at (  1,  1,  1)
+ 
+
+
+ CPU Time Usage, Mesh   1
+
+                 CPU (s)        %  
+       ----------------------------
+       MAIN         1.00     100.00
+       DIVG         0.00       0.00
+       MASS         0.00       0.00
+       VELO         0.00       0.00
+       PRES         0.00       0.00
+       WALL         0.00       0.00
+       DUMP         0.00       0.00
+       PART         0.00       0.00
+       RADI         0.00       0.00
+       FIRE         0.00       0.00
+       COMM         0.00       0.00
+       SubTot       0.00       0.00
+
+
+ CPU Time Usage, Mesh   2
+
+                 CPU (s)        %  
+       ----------------------------
+       MAIN         1.00     100.00
+       DIVG         0.00       0.00
+       MASS         0.00       0.00
+       VELO         0.00       0.00
+       PRES         0.00       0.00
+       WALL         0.00       0.00
+       DUMP         0.00       0.00
+       PART         0.00       0.00
+       RADI         0.00       0.00
+       FIRE         0.00       0.00
+       COMM         0.00       0.00
+       EVAC         0.02       1.56
+        FOR         0.00       0.00
+        P2P         0.00       0.00
+        MOV         0.00       0.00
+       SubTot       0.02       1.56
+
+
+ Time Stepping Wall Clock Time (s):        0.005
+ Total Elapsed Wall Clock Time (s):        0.998
+
+STOP: FDS was improperly set-up
