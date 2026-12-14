@@ -55,28 +55,28 @@
 
   <!-- Участок пути с границей -->
   <rect x="450" y="85" width="325" height="130" fill="#ffffff" stroke="#24292f" stroke-width="2"/>
-  <line x1="655" y1="85" x2="655" y2="215" stroke="#cf222e" stroke-width="1.8" stroke-dasharray="5,4"/>
+  <line x1="655" y1="85" x2="655" y2="215" stroke="#cf222e" stroke-width="1.8" stroke-dasharray="5.4"/>
   <text x="655" y="79" text-anchor="middle" class="label" fill="#cf222e">граница участка (лимит C)</text>
 
   <!-- Осевая линия -->
-  <line x1="450" y1="150" x2="775" y2="150" stroke="#8c959f" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="450" y1="150" x2="775" y2="150" stroke="#8c959f" stroke-width="1" stroke-dasharray="3.3"/>
 
   <!-- Безразмерные точки с подписями площадей -->
   <g fill="#1a7f37">
     <circle cx="490" cy="150" r="5"/>
-    <text x="490" y="135" text-anchor="middle" class="math">f₁ = 0,10 м²</text>
+    <text x="490" y="135" text-anchor="middle" class="math">f₁ = 0.10 м²</text>
 
     <circle cx="545" cy="150" r="5"/>
-    <text x="545" y="172" text-anchor="middle" class="math">f₂ = 0,125 м²</text>
+    <text x="545" y="172" text-anchor="middle" class="math">f₂ = 0.125 м²</text>
 
     <circle cx="595" cy="150" r="5"/>
-    <text x="595" y="135" text-anchor="middle" class="math">f₃ = 0,20 м²</text>
+    <text x="595" y="135" text-anchor="middle" class="math">f₃ = 0.20 м²</text>
 
     <circle cx="635" cy="150" r="6.5" fill="#0969da"/>
-    <text x="625" y="172" text-anchor="middle" class="math" fill="#0969da">f₄ = 0,96 м²</text>
+    <text x="625" y="172" text-anchor="middle" class="math" fill="#0969da">f₄ = 0.96 м²</text>
 
     <circle cx="715" cy="150" r="5"/>
-    <text x="715" y="135" text-anchor="middle" class="math">f₅ = 0,10 м²</text>
+    <text x="715" y="135" text-anchor="middle" class="math">f₅ = 0.10 м²</text>
   </g>
 
   <!-- Плашка вывода справа -->

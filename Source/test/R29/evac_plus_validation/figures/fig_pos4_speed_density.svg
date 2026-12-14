@@ -28,11 +28,11 @@
   <text x="36" y="37" class="subtitle">1. Определение локальной плотности по группе ближайших впереди идущих людей (NLOCAL = 8)</text>
 
   <!-- Осевая линия потока -->
-  <line x1="40" y1="68" x2="770" y2="68" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr-dark)"/>
+  <line x1="40" y1="68" x2="770" y2="68" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4.3" marker-end="url(#arr-dark)"/>
   <text x="772" y="62" text-anchor="end" class="muted">направление движения</text>
 
   <!-- Зона осреднения NLOCAL -->
-  <rect x="185" y="48" width="320" height="38" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <rect x="185" y="48" width="320" height="38" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.2" stroke-dasharray="4.2"/>
 
   <!-- Расчётный человек i -->
   <circle cx="135" cy="68" r="6.5" fill="#cf222e"/>
@@ -73,8 +73,8 @@
   <rect x="550" y="165" width="190" height="175" fill="#ffebe9" fill-opacity="0.45"/>
 
   <!-- Вертикальные границы режимов -->
-  <line x1="220" y1="165" x2="220" y2="340" stroke="#1a7f37" stroke-width="1.2" stroke-dasharray="4,3"/>
-  <line x1="550" y1="165" x2="550" y2="340" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="220" y1="165" x2="220" y2="340" stroke="#1a7f37" stroke-width="1.2" stroke-dasharray="4.3"/>
+  <line x1="550" y1="165" x2="550" y2="340" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="4.3"/>
 
   <!-- Оси координат -->
   <line x1="85" y1="340" x2="755" y2="340" stroke="#24292f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
@@ -88,7 +88,7 @@
 
   <!-- Подписи по оси X -->
   <text x="220" y="356" text-anchor="middle" class="math" fill="#1a7f37">D₀</text>
-  <text x="550" y="356" text-anchor="middle" class="math" fill="#cf222e">D_скоп (Df = 0,9)</text>
+  <text x="550" y="356" text-anchor="middle" class="math" fill="#cf222e">D_скоп (Df = 0.9)</text>
 
   <!-- Кривая V(D) -->
   <!-- Плато V = V0 -->
@@ -96,7 +96,7 @@
   <!-- Логарифмический спад П2.1 -->
   <path d="M 220 194 C 275 232, 390 272, 550 294" fill="none" stroke="#0969da" stroke-width="3"/>
   <!-- Скачок и гипербола скопления q_Dmax / (D*f) -->
-  <line x1="550" y1="294" x2="550" y2="306" stroke="#cf222e" stroke-width="2" stroke-dasharray="2,2"/>
+  <line x1="550" y1="294" x2="550" y2="306" stroke="#cf222e" stroke-width="2" stroke-dasharray="2.2"/>
   <path d="M 550 306 Q 635 316, 735 323" fill="none" stroke="#cf222e" stroke-width="3"/>
 
   <!-- Узлы переключения на кривой -->
@@ -115,5 +115,5 @@
 
   <text x="645" y="182" text-anchor="middle" class="label" fill="#cf222e" font-weight="600">Режим скопления</text>
   <text x="645" y="274" text-anchor="middle" class="math" fill="#cf222e">V(D) = q_Dmax / (D · f)</text>
-  <text x="645" y="290" text-anchor="middle" class="muted">при Df &gt; 0,9 м²/м²</text>
+  <text x="645" y="290" text-anchor="middle" class="muted">при Df &gt; 0.9 м²/м²</text>
 </svg>

@@ -36,7 +36,7 @@
   <rect x="330" y="118" width="16" height="17" fill="#57606a"/>
 
   <!-- Линия границы -->
-  <line x1="338" y1="72" x2="338" y2="118" stroke="#1a7f37" stroke-width="2" stroke-dasharray="4,3"/>
+  <line x1="338" y1="72" x2="338" y2="118" stroke="#1a7f37" stroke-width="2" stroke-dasharray="4.3"/>
   <text x="338" y="49" text-anchor="middle" class="muted" fill="#1a7f37">граница шириной b</text>
 
   <!-- Разреженный поток людей -->
@@ -59,7 +59,7 @@
 
   <!-- НИЖНИЙ БЛОК: Режим скопления и очередь -->
   <rect x="20" y="175" width="780" height="159" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
-  <text x="36" y="196" class="subtitle" fill="#cf222e">2. Режим скопления: подача превышает пропускную способность (F_под &gt; C или Df &gt; 0,9 м²/м²)</text>
+  <text x="36" y="196" class="subtitle" fill="#cf222e">2. Режим скопления: подача превышает пропускную способность (F_под &gt; C или Df &gt; 0.9 м²/м²)</text>
 
   <!-- Коридор -> Проём -> Следующий участок -->
   <path d="M 40 214 L 330 214 L 330 231 L 346 231 L 346 214 L 510 214" fill="none" stroke="#24292f" stroke-width="2.2"/>
@@ -69,8 +69,8 @@
   <rect x="330" y="277" width="16" height="17" fill="#57606a"/>
 
   <!-- Зона очереди перед границей -->
-  <rect x="145" y="218" width="182" height="72" rx="3" fill="#ffebe9" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="3,2"/>
-  <line x1="338" y1="231" x2="338" y2="277" stroke="#cf222e" stroke-width="2.2" stroke-dasharray="4,3"/>
+  <rect x="145" y="218" width="182" height="72" rx="3" fill="#ffebe9" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="3.2"/>
+  <line x1="338" y1="231" x2="338" y2="277" stroke="#cf222e" stroke-width="2.2" stroke-dasharray="4.3"/>
 
   <!-- Плотная очередь людей перед границей -->
   <g fill="#cf222e">
@@ -98,8 +98,8 @@
   <!-- Расчётный блок справа -->
   <rect x="530" y="209" width="250" height="110" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
   <text x="655" y="229" text-anchor="middle" class="formula-warn">q = q_Dmax (таблица П2.8)</text>
-  <text x="655" y="248" text-anchor="middle" class="math">q_Dmax = 2,5 + 3,75 · b  (при b &lt; 1,6 м)</text>
-  <text x="655" y="268" text-anchor="middle" class="math">t_ск = (N · f) / (q_D=0,9 · δᵢ₊₁)</text>
+  <text x="655" y="248" text-anchor="middle" class="math">q_Dmax = 2.5 + 3.75 · b  (при b &lt; 1.6 м)</text>
+  <text x="655" y="268" text-anchor="middle" class="math">t_ск = (N · f) / (q_D=0.9 · δᵢ₊₁)</text>
   <text x="655" y="289" text-anchor="middle" class="label">Дробный остаток лимита S_Δt</text>
   <text x="655" y="305" text-anchor="middle" class="muted">переносится на следующий шаг Δt</text>
 </svg>
