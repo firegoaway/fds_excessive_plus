@@ -65,7 +65,7 @@ endif
 # FDS5 object files - compilation order matters for module dependencies!
 # prec -> cons -> type -> mesh -> func (base modules, no cross-deps)
 # irad -> radi (radi uses RADCONS, MIEV from irad)
-# ieva -> evac (evac uses STAT, DCDFLIB from ieva)
+# ieva -> (legacy evac module removed in R29z9; ieva kept for GET_REV_ieva)
 # scrc must be before dump, pres, read (all use SCARC_SOLVER)
 # smvv must be before dump (dump uses isodefs from smvv)
 # pois must be before pres (pres uses POIS)
@@ -76,7 +76,7 @@ endif
 
 obj_mpi5 = prec.obj cons.obj type.obj mesh.obj func.obj pois.obj turb.obj irad.obj radi.obj \
            scrc.obj smvv.obj mpip.obj isob.obj devc.obj cut_face.obj \
-           part.obj vege.obj ctrl.obj ieva.obj evac.obj evac_plus.obj hvac.obj \
+           part.obj vege.obj ctrl.obj ieva.obj evac_plus.obj hvac.obj \
            mass.obj wall.obj fire.obj velo.obj pres.obj \
            init.obj dump.obj read.obj divg.obj main.obj
 
@@ -198,8 +198,6 @@ vege.obj : func.obj prec.obj cons.obj type.obj mesh.obj
 vege.o : func.o prec.o cons.o type.o mesh.o
 ctrl.obj : prec.obj cons.obj type.obj mesh.obj func.obj
 ctrl.o : prec.o cons.o type.o mesh.o func.o
-evac.obj : func.obj prec.obj cons.obj type.obj mesh.obj ctrl.obj ieva.obj
-evac.o : func.o prec.o cons.o type.o mesh.o ctrl.o ieva.o
 
 # R29q EVAC+: OpenMP для фазы перемещений (этап 4)
 evac_plus.obj: FFLAGS += $(EVACOMP)
@@ -231,7 +229,7 @@ read.obj : func.obj prec.obj cons.obj type.obj mesh.obj devc.obj ctrl.obj radi.o
 read.o : func.o prec.o cons.o type.o mesh.o devc.o ctrl.o radi.o hvac.o scrc.o mass.o
 divg.obj : func.obj prec.obj cons.obj type.obj mesh.obj mass.obj cut_face.obj
 divg.o : func.o prec.o cons.o type.o mesh.o mass.o cut_face.o
-main.obj : func.obj prec.obj cons.obj type.obj mesh.obj devc.obj smvv.obj mass.obj divg.obj velo.obj wall.obj fire.obj radi.obj part.obj vege.obj dump.obj read.obj init.obj pres.obj pois.obj ctrl.obj turb.obj hvac.obj evac.obj evac_plus.obj ieva.obj scrc.obj mpip.obj
+main.obj : func.obj prec.obj cons.obj type.obj mesh.obj devc.obj smvv.obj mass.obj divg.obj velo.obj wall.obj fire.obj radi.obj part.obj vege.obj dump.obj read.obj init.obj pres.obj pois.obj ctrl.obj turb.obj hvac.obj evac_plus.obj ieva.obj scrc.obj mpip.obj
 main.o : func.o prec.o cons.o type.o mesh.o devc.o smvv.o mass.o divg.o velo.o wall.o fire.o radi.o part.o vege.o dump.o read.o init.o pres.o pois.o ctrl.o turb.o hvac.o evac.o ieva.o scrc.o mpip.o
 scrc.obj : func.obj prec.obj cons.obj type.obj mesh.obj pois.obj
 scrc.o : func.o prec.o cons.o type.o mesh.o pois.o

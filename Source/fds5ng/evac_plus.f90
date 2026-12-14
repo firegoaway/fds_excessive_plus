@@ -65,7 +65,7 @@ MODULE EVACPLUS
 !$ USE OMP_LIB   ! активен только при сборке с OpenMP (этап 4)
    IMPLICIT NONE
    PRIVATE
-   PUBLIC :: READ_EVAC_PLUS, EVAC_PLUS_INITIALIZE, EVAC_PLUS_STEP, EVAC_PLUS_DUMP, &
+   PUBLIC :: EVAC_PLUS_READ_INIT, READ_EVAC_PLUS, EVAC_PLUS_INITIALIZE, EVAC_PLUS_STEP, EVAC_PLUS_DUMP, &
              EVAC_PLUS_INIT_DUMPS, EVAC_PLUS_DUMP_CSV, EVAC_PLUS_FINAL_STATS, GET_REV_EVACP
 
    INTEGER, PARAMETER :: EVP_NCLASS = 16    ! 1..7 = М0-1..М0-7; 8=М1; 9=М2; 10=М3; 11=М4;
@@ -237,7 +237,7 @@ MODULE EVACPLUS
 CONTAINS
 
 ! ---------------------------------------------------------------------------
-! Чтение входных данных; вызывается из read.f90 после READ_EVAC
+! Чтение входных данных; вызывается из read.f90 после EVAC_PLUS_READ_INIT
 ! ---------------------------------------------------------------------------
 
 SUBROUTINE READ_EVAC_PLUS
@@ -409,6 +409,131 @@ SUBROUTINE READ_EVAC_PLUS
 
 END SUBROUTINE READ_EVAC_PLUS
 
+
+! ---------------------------------------------------------------------------
+! Проверка входного файла и инициализация общих переменных эвакуации.
+! Вызывается из read.f90 на месте READ_EVAC унаследованного модуля FDS+Evac,
+! удалённого из сборки (R29z9): устаревшие группы ввода (&EXIT, &DOOR, &ENTR,
+! &CORR, &STRS, &EVAC, &EVHO, &EVSS, &PERS, &EDEV) отвергаются с диагностикой,
+! сетка EVACUATION=.TRUE. без EVAC_PLUS=.TRUE. отвергается, для EVAC+
+! заполняются общие переменные заголовка EVA5 (N_EVAC, EVAC_CLASS_NAME,
+! EVAC_CLASS_RGB, EVAC_N_QUANTITIES, EVAC_AVATAR_*), часы EVAC_DT, EVAC_CLOCK
+! и признак I_EVAC по логике READ_EVAC (биты 0..4, бит 2 «читать EFF» всегда 0)
+! ---------------------------------------------------------------------------
+SUBROUTINE EVAC_PLUS_READ_INIT
+   INTEGER :: N, NCOUNT
+   CHARACTER(4), PARAMETER, DIMENSION(10) :: LEGACY = &
+      (/ 'EXIT','DOOR','ENTR','CORR','STRS','EVAC','EVHO','EVSS','PERS','EDEV' /)
+
+   ! Устаревшие группы FDS+Evac не поддерживаются ни в каком режиме
+   DO N = 1, SIZE(LEGACY)
+      CALL EVP_SCAN_LEGACY(LEGACY(N), NCOUNT)
+      IF (NCOUNT > 0) THEN
+         WRITE(LU_ERR,'(A,A,A)') 'ERROR: group &',TRIM(LEGACY(N)),' is not supported.'
+         WRITE(LU_ERR,'(A)') '       The legacy FDS+Evac module is removed from FDS EXCESSIVE+.'
+         WRITE(LU_ERR,'(A)') '       Use EVAC+ groups &EVPL, &EVHR, &EVSG, &EVEX, &EVCP with &MISC EVAC_PLUS=.TRUE.'
+         CALL SHUTDOWN('ERROR: legacy FDS+Evac input group found, the module is removed')
+      ENDIF
+   ENDDO
+
+   ! Сетка эвакуации без EVAC+ не поддерживается
+   IF (ANY(EVACUATION_ONLY) .AND. .NOT. EVAC_PLUS) THEN
+      WRITE(LU_ERR,'(A)') 'ERROR: &MESH EVACUATION=.TRUE. requires &MISC EVAC_PLUS=.TRUE.'
+      WRITE(LU_ERR,'(A)') '       The legacy FDS+Evac module is removed from FDS EXCESSIVE+.'
+      CALL SHUTDOWN('ERROR: evacuation mesh without EVAC_PLUS=.TRUE.')
+   ENDIF
+
+   IF (.NOT. ANY(EVACUATION_GRID)) THEN
+      N_EVAC = 0
+      IF (MYID==MAX(0,EVAC_PROCESS)) THEN
+         IF (ANY(EVACUATION_ONLY)) CALL SHUTDOWN('ERROR: No main evacuation meshes defined.')
+      END IF
+      RETURN
+   END IF
+
+   ! Часы эвакуации (общие переменные cons.f90)
+   EVAC_DT = EVAC_DT_FLOWFIELD
+   EVAC_CLOCK = T_BEGIN
+   EVAC_N_QUANTITIES = 0
+
+   ! Признак I_EVAC по логике READ_EVAC: бит 4 – сохранять сажу, бит 3 – читать FED,
+   ! бит 2 – читать EFF, бит 1 – сохранять FED, бит 0 – сохранять EFF (для EVAC+
+   ! файлы EFF/FED не используются, бит 2 никогда не устанавливается)
+   IF (.NOT. ALL(EVACUATION_ONLY) ) THEN
+      ! Есть пожарные сетки
+      I_EVAC = 16*1 + 8*0 + 4*0 + 2*1 + 1*1
+      IF (N_REACTIONS == 0) I_EVAC = 16*1 + 8*0 + 4*0 + 2*0 + 1*1
+   ELSE
+      ! Пожарных сеток нет
+      IF (EVACUATION_MC_MODE) THEN
+         IF (EVACUATION_DRILL) THEN
+            I_EVAC = 16*0 + 8*0 + 4*1 + 2*0 + 1*0
+         ELSE
+            I_EVAC = 16*0 + 8*1 + 4*1 + 2*0 + 1*0
+         END IF
+      ELSE
+         IF (EVACUATION_DRILL) THEN
+            I_EVAC = 16*0 + 8*0 + 4*0 + 2*0 + 1*1
+         ELSE
+            I_EVAC = 16*0 + 8*1 + 4*0 + 2*0 + 1*1
+         END IF
+      END IF
+   END IF
+
+   ! Заголовок EVA5 (записывается в dump.f90): один класс людей, величин нет
+   N_EVAC = 1
+   ALLOCATE(EVAC_CLASS_NAME(N_EVAC))
+   ALLOCATE(EVAC_CLASS_RGB(3,N_EVAC))
+   EVAC_CLASS_NAME(1) = 'Human'
+   EVAC_CLASS_RGB(1:3,1) = (/ 39, 64,139/)  ! ROYAL BLUE 4
+   EVAC_AVATAR_NCOLOR = 1
+   ALLOCATE(EVAC_AVATAR_RGB(3,EVAC_AVATAR_NCOLOR))
+   EVAC_AVATAR_RGB = 0
+   EVAC_AVATAR_RGB(1:3,1) = (/ 39, 64,139/)
+
+END SUBROUTINE EVAC_PLUS_READ_INIT
+
+
+! Подсчёт вхождений устаревшей группы NAME4 (точное имя группы) в файле ввода
+SUBROUTINE EVP_SCAN_LEGACY(NAME4, NCOUNT)
+   CHARACTER(4), INTENT(IN) :: NAME4
+   INTEGER, INTENT(OUT) :: NCOUNT
+   CHARACTER(4) :: TOK
+   CHARACTER(1) :: C
+   CHARACTER(1000) :: TEXT
+   INTEGER :: IOS, IP, IQ, L
+   NCOUNT = 0
+   REWIND(LU_INPUT)
+   DO
+      READ(LU_INPUT,'(A)',END=10) TEXT
+      IP = INDEX(TEXT,'&')
+      IF (IP > 0) THEN
+         IF (INDEX(TEXT(1:IP-1),'!') == 0) THEN   ! не строка-комментарий
+            L = 0
+            DO IQ = IP+1, LEN_TRIM(TEXT)
+               C = TEXT(IQ:IQ)
+               IF ((C >= 'A' .AND. C <= 'Z') .OR. (C >= 'a' .AND. C <= 'z') .OR. &
+                   (C >= '0' .AND. C <= '9') .OR. C == '_') THEN
+                  L = L + 1
+                  IF (L <= 4) THEN
+                     IF (C >= 'a' .AND. C <= 'z') THEN
+                        TOK(L:L) = CHAR(ICHAR(C)-32)
+                     ELSE
+                        TOK(L:L) = C
+                     END IF
+                  END IF
+               ELSE
+                  EXIT
+               END IF
+            END DO
+            IF (L == 4) THEN
+               IF (TOK == NAME4) NCOUNT = NCOUNT + 1
+            END IF
+         END IF
+      END IF
+   END DO
+10 REWIND(LU_INPUT)
+END SUBROUTINE EVP_SCAN_LEGACY
 
 ! Подсчёт вхождений группы NAME4 в файле ввода
 SUBROUTINE EVP_SCAN_GROUP(NAME4, NCOUNT)
