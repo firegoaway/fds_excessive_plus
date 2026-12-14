@@ -1,0 +1,104 @@
+<svg xmlns="http://w3.org" viewBox="0 0 820 350" width="820" height="350">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #1f2328; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #424a53; }
+      .label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #24292f; }
+      .muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #57606a; }
+      .math { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13px; font-style: italic; fill: #1f2328; }
+      .formula-ok { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13.5px; font-style: italic; fill: #1a7f37; }
+      .formula-warn { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13.5px; font-style: italic; fill: #cf222e; }
+    </style>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a7f37"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#cf222e"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#57606a"/>
+    </marker>
+  </defs>
+
+  <!-- Общий фон -->
+  <rect width="820" height="350" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- ВЕРХНИЙ БЛОК: Свободный пропуск через границу -->
+  <rect x="20" y="16" width="780" height="145" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="36" y="37" class="subtitle" fill="#1a7f37">1. Свободный режим пропуска: подача потока не превышает пропускную способность (F_под ≤ C)</text>
+
+  <!-- Коридор -> Проём (граница) -> Следующий участок -->
+  <path d="M 40 55 L 330 55 L 330 72 L 346 72 L 346 55 L 510 55" fill="none" stroke="#24292f" stroke-width="2.2"/>
+  <path d="M 40 135 L 330 135 L 330 118 L 346 118 L 346 135 L 510 135" fill="none" stroke="#24292f" stroke-width="2.2"/>
+  <rect x="40" y="56.5" width="470" height="77" fill="#ffffff"/>
+  <rect x="330" y="55" width="16" height="17" fill="#57606a"/>
+  <rect x="330" y="118" width="16" height="17" fill="#57606a"/>
+
+  <!-- Линия границы -->
+  <line x1="338" y1="72" x2="338" y2="118" stroke="#1a7f37" stroke-width="2" stroke-dasharray="4,3"/>
+  <text x="338" y="49" text-anchor="middle" class="muted" fill="#1a7f37">граница шириной b</text>
+
+  <!-- Разреженный поток людей -->
+  <g fill="#1a7f37">
+    <circle cx="95" cy="95" r="5"/>
+    <circle cx="155" cy="82" r="5"/>
+    <circle cx="215" cy="108" r="5"/>
+    <circle cx="275" cy="95" r="5"/>
+    <circle cx="385" cy="95" r="5"/>
+    <circle cx="455" cy="86" r="5"/>
+  </g>
+  <line x1="285" y1="95" x2="372" y2="95" stroke="#1a7f37" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- Расчётный блок справа -->
+  <rect x="530" y="50" width="250" height="95" rx="4" fill="#dafbe1" stroke="#2da44e" stroke-width="1"/>
+  <text x="655" y="72" text-anchor="middle" class="formula-ok">C = (q_max · b) / (60 · f), чел/с</text>
+  <text x="655" y="92" text-anchor="middle" class="math">S_Δt = (q_max · b · Δt) / 60</text>
+  <text x="655" y="114" text-anchor="middle" class="label">Очередь отсутствует</text>
+  <text x="655" y="131" text-anchor="middle" class="muted">Неиспользованный остаток не копится</text>
+
+  <!-- НИЖНИЙ БЛОК: Режим скопления и очередь -->
+  <rect x="20" y="175" width="780" height="159" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="36" y="196" class="subtitle" fill="#cf222e">2. Режим скопления: подача превышает пропускную способность (F_под &gt; C или Df &gt; 0,9 м²/м²)</text>
+
+  <!-- Коридор -> Проём -> Следующий участок -->
+  <path d="M 40 214 L 330 214 L 330 231 L 346 231 L 346 214 L 510 214" fill="none" stroke="#24292f" stroke-width="2.2"/>
+  <path d="M 40 294 L 330 294 L 330 277 L 346 277 L 346 294 L 510 294" fill="none" stroke="#24292f" stroke-width="2.2"/>
+  <rect x="40" y="215.5" width="470" height="77" fill="#ffffff"/>
+  <rect x="330" y="214" width="16" height="17" fill="#57606a"/>
+  <rect x="330" y="277" width="16" height="17" fill="#57606a"/>
+
+  <!-- Зона очереди перед границей -->
+  <rect x="145" y="218" width="182" height="72" rx="3" fill="#ffebe9" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <line x1="338" y1="231" x2="338" y2="277" stroke="#cf222e" stroke-width="2.2" stroke-dasharray="4,3"/>
+
+  <!-- Плотная очередь людей перед границей -->
+  <g fill="#cf222e">
+    <circle cx="165" cy="234" r="4.8"/><circle cx="165" cy="254" r="4.8"/><circle cx="165" cy="274" r="4.8"/>
+    <circle cx="192" cy="234" r="4.8"/><circle cx="192" cy="254" r="4.8"/><circle cx="192" cy="274" r="4.8"/>
+    <circle cx="219" cy="234" r="4.8"/><circle cx="219" cy="254" r="4.8"/><circle cx="219" cy="274" r="4.8"/>
+    <circle cx="246" cy="234" r="4.8"/><circle cx="246" cy="254" r="4.8"/><circle cx="246" cy="274" r="4.8"/>
+    <circle cx="273" cy="234" r="4.8"/><circle cx="273" cy="254" r="4.8"/><circle cx="273" cy="274" r="4.8"/>
+    <circle cx="300" cy="234" r="4.8"/><circle cx="300" cy="254" r="4.8"/><circle cx="300" cy="274" r="4.8"/>
+    <circle cx="320" cy="244" r="4.8"/><circle cx="320" cy="264" r="4.8"/>
+  </g>
+  <!-- Подходящий поток слева -->
+  <circle cx="75" cy="245" r="4.8" fill="#57606a"/>
+  <circle cx="105" cy="264" r="4.8" fill="#57606a"/>
+  <line x1="82" y1="254" x2="136" y2="254" stroke="#57606a" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+
+  <!-- Разуплотнение после проёма -->
+  <circle cx="385" cy="254" r="4.8" fill="#0969da"/>
+  <circle cx="455" cy="254" r="4.8" fill="#0969da"/>
+  <line x1="338" y1="254" x2="375" y2="254" stroke="#cf222e" stroke-width="2" marker-end="url(#arr-red)"/>
+
+  <text x="236" y="309" text-anchor="middle" class="label" fill="#cf222e" font-weight="600">Очередь ожидания (накопление t_з)</text>
+  <text x="430" y="309" text-anchor="middle" class="muted">Разуплотнение потока</text>
+
+  <!-- Расчётный блок справа -->
+  <rect x="530" y="209" width="250" height="110" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+  <text x="655" y="229" text-anchor="middle" class="formula-warn">q = q_Dmax (таблица П2.8)</text>
+  <text x="655" y="248" text-anchor="middle" class="math">q_Dmax = 2,5 + 3,75 · b  (при b &lt; 1,6 м)</text>
+  <text x="655" y="268" text-anchor="middle" class="math">t_ск = (N · f) / (q_D=0,9 · δᵢ₊₁)</text>
+  <text x="655" y="289" text-anchor="middle" class="label">Дробный остаток лимита S_Δt</text>
+  <text x="655" y="305" text-anchor="middle" class="muted">переносится на следующий шаг Δt</text>
+</svg>

@@ -1,0 +1,111 @@
+<svg xmlns="http://w3.org" viewBox="0 0 820 330" width="820" height="330">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #1f2328; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #424a53; }
+      .label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #24292f; }
+      .muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #57606a; }
+      .math { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13px; font-style: italic; fill: #1f2328; }
+      .formula { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13.5px; font-style: italic; fill: #0969da; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#24292f"/>
+    </marker>
+    <marker id="arr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9a6700"/>
+    </marker>
+  </defs>
+
+  <!-- Общий фон -->
+  <rect width="820" height="330" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- ЛЕВАЯ ПАНЕЛЬ: Нормальное распределение скорости -->
+  <rect x="20" y="18" width="420" height="294" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="230" y="40" text-anchor="middle" class="subtitle">1. Распределение свободной скорости V₀ (режим WANDER)</text>
+
+  <!-- Область графика -->
+  <rect x="38" y="54" width="384" height="190" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- Заливка области ±3σ -->
+  <path d="M 95 212 C 135 210, 165 82, 215 82 C 265 82, 295 210, 335 212 Z" fill="#ddf4ff" fill-opacity="0.7"/>
+
+  <!-- Отсечённые хвосты (> 3σ) -->
+  <path d="M 65 212 L 95 212 L 95 206 C 85 210, 75 211, 65 212 Z" fill="#ffebe9"/>
+  <path d="M 335 212 L 365 212 C 355 211, 345 210, 335 206 Z" fill="#ffebe9"/>
+
+  <!-- Колокол Гаусса -->
+  <path d="M 65 212 C 130 212, 165 82, 215 82 C 265 82, 300 212, 365 212" fill="none" stroke="#0969da" stroke-width="2.6"/>
+
+  <!-- Ось скорости -->
+  <line x1="50" y1="212" x2="405" y2="212" stroke="#24292f" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+  <text x="405" y="227" text-anchor="end" class="math">V, м/мин</text>
+
+  <!-- Среднее V0 -->
+  <line x1="215" y1="74" x2="215" y2="212" stroke="#1a7f37" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <text x="215" y="68" text-anchor="middle" class="math" fill="#1a7f37" font-weight="700">V₀ (среднее)</text>
+
+  <!-- Границы -3σ и +3σ -->
+  <line x1="95" y1="175" x2="95" y2="212" stroke="#cf222e" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <text x="95" y="227" text-anchor="middle" class="math" fill="#cf222e">V₀ − 3σ</text>
+
+  <line x1="335" y1="175" x2="335" y2="212" stroke="#cf222e" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <text x="335" y="227" text-anchor="middle" class="math" fill="#cf222e">V₀ + 3σ</text>
+
+  <!-- Физический предел 150 м/мин -->
+  <line x1="378" y1="74" x2="378" y2="212" stroke="#9a6700" stroke-width="1.6"/>
+  <text x="378" y="68" text-anchor="middle" class="muted" fill="#9a6700" font-weight="600">150 м/мин</text>
+
+  <!-- Размерная линия σ -->
+  <line x1="215" y1="138" x2="256" y2="138" stroke="#0969da" stroke-width="1.2"/>
+  <text x="236" y="133" text-anchor="middle" class="math" fill="#0969da">σ(V₀)</text>
+
+  <!-- Плашка коэффициентов вариации -->
+  <rect x="38" y="252" width="384" height="48" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="230" y="270" text-anchor="middle" class="formula">σ(V_D) = σ(V₀) · (1 − a · ln(D / D₀))</text>
+  <text x="230" y="289" text-anchor="middle" class="label">Коэффициент вариации: Cᵥ = 0,15 (М0) и Cᵥ = 0,20 (М1–М4)</text>
+
+  <!-- ПРАВАЯ ПАНЕЛЬ: Блуждающий шаг WANDER -->
+  <rect x="456" y="18" width="344" height="294" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="628" y="40" text-anchor="middle" class="subtitle">2. Блуждающий шаг обновления скорости</text>
+
+  <rect x="474" y="54" width="308" height="190" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- Сетка базовых шагов Δt -->
+  <line x1="530" y1="70" x2="530" y2="215" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="630" y1="70" x2="630" y2="215" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="730" y1="70" x2="730" y2="215" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <text x="530" y="230" text-anchor="middle" class="math">t</text>
+  <text x="630" y="230" text-anchor="middle" class="math">t + Δt</text>
+  <text x="730" y="230" text-anchor="middle" class="math">t + 2Δt</text>
+
+  <!-- Человек 1 (синхронный эталон FIXED) -->
+  <text x="484" y="96" class="muted">FIXED:</text>
+  <line x1="484" y1="104" x2="768" y2="104" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="530" cy="104" r="4.5" fill="#1a7f37"/>
+  <circle cx="630" cy="104" r="4.5" fill="#1a7f37"/>
+  <circle cx="730" cy="104" r="4.5" fill="#1a7f37"/>
+
+  <!-- Человек 2 (WANDER) -->
+  <text x="484" y="140" class="muted">Чел. 1:</text>
+  <line x1="484" y1="148" x2="768" y2="148" stroke="#d0d7de" stroke-width="1"/>
+  <!-- Интервал ±0.5Δt вокруг t+Δt -->
+  <rect x="580" y="138" width="100" height="20" rx="2" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <circle cx="515" cy="148" r="4.5" fill="#0969da"/>
+  <circle cx="605" cy="148" r="5" fill="#cf222e"/>
+  <circle cx="712" cy="148" r="4.5" fill="#0969da"/>
+  <line x1="580" y1="164" x2="680" y2="164" stroke="#9a6700" stroke-width="1.1" marker-start="url(#arr-dim)" marker-end="url(#arr-dim)"/>
+  <text x="630" y="176" text-anchor="middle" class="muted" fill="#9a6700">±0,5 · Δt</text>
+
+  <!-- Человек 3 (WANDER) -->
+  <text x="484" y="192" class="muted">Чел. 2:</text>
+  <line x1="484" y1="200" x2="768" y2="200" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="548" cy="200" r="4.5" fill="#0969da"/>
+  <circle cx="662" cy="200" r="5" fill="#cf222e"/>
+  <circle cx="745" cy="200" r="4.5" fill="#0969da"/>
+
+  <!-- Плашка вывода справа -->
+  <rect x="474" y="252" width="308" height="48" rx="4" fill="#dafbe1" stroke="#2da44e" stroke-width="1"/>
+  <text x="628" y="270" text-anchor="middle" class="label" fill="#1a7f37" font-weight="600">Десинхронизация моментов обновления</text>
+  <text x="628" y="289" text-anchor="middle" class="muted">Обеспечивает разброс для квантиля P = 0,999</text>
+</svg>

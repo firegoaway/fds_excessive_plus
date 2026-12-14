@@ -1,0 +1,118 @@
+<svg xmlns="http://w3.org" viewBox="0 0 820 400" width="820" height="400">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #1f2328; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #424a53; }
+      .label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #24292f; }
+      .muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #57606a; }
+      .math { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13px; font-style: italic; fill: #1f2328; }
+      .formula { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13.5px; font-style: italic; fill: #0969da; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#24292f"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0969da"/>
+    </marker>
+    <marker id="arr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#57606a"/>
+    </marker>
+  </defs>
+
+  <!-- Общий фон -->
+  <rect width="820" height="400" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- ВЕРХНИЙ БЛОК: Окно локальной плотности NLOCAL -->
+  <rect x="20" y="16" width="780" height="96" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="36" y="37" class="subtitle">1. Определение локальной плотности перед расчётным человеком i (окно NLOCAL = 8)</text>
+
+  <!-- Осевая линия потока -->
+  <line x1="40" y1="68" x2="770" y2="68" stroke="#8c959f" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr-dark)"/>
+  <text x="772" y="62" text-anchor="end" class="muted">направление движения</text>
+
+  <!-- Зона осреднения NLOCAL -->
+  <rect x="185" y="48" width="320" height="38" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.2" stroke-dasharray="4,2"/>
+
+  <!-- Расчётный человек i -->
+  <circle cx="135" cy="68" r="6.5" fill="#cf222e"/>
+  <text x="135" y="55" text-anchor="middle" class="label" fill="#cf222e" font-weight="700">человек i</text>
+
+  <!-- Впереди идущие люди 1..n -->
+  <circle cx="205" cy="68" r="5" fill="#0969da"/>
+  <text x="205" y="59" text-anchor="middle" class="muted">1</text>
+  <circle cx="250" cy="68" r="5" fill="#0969da"/>
+  <text x="250" y="59" text-anchor="middle" class="muted">2</text>
+  <circle cx="300" cy="68" r="5" fill="#0969da"/>
+  <text x="300" y="59" text-anchor="middle" class="muted">3</text>
+  <text x="365" y="72" text-anchor="middle" class="label" fill="#0969da">• • •</text>
+  <circle cx="430" cy="68" r="5" fill="#0969da"/>
+  <text x="430" y="59" text-anchor="middle" class="muted">n−1</text>
+  <circle cx="485" cy="68" r="5" fill="#0969da"/>
+  <text x="485" y="59" text-anchor="middle" class="muted">n</text>
+
+  <!-- Размерная линия d_n - d_1 -->
+  <line x1="205" y1="94" x2="485" y2="94" stroke="#57606a" stroke-width="1.2" marker-start="url(#arr-dim)" marker-end="url(#arr-dim)"/>
+  <text x="345" y="106" text-anchor="middle" class="math">интервал dₙ − d₁</text>
+
+  <!-- Формула локальной плотности справа -->
+  <rect x="525" y="48" width="255" height="52" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="652" y="69" text-anchor="middle" class="formula">Df_лок = (Σ fⱼ) / [ b · (dₙ − d₁) ]</text>
+  <text x="652" y="88" text-anchor="middle" class="muted">D_лок = Df_лок / fᵢ (чел/м²)</text>
+
+  <!-- НИЖНИЙ БЛОК: График V(D) -->
+  <rect x="20" y="124" width="780" height="260" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="36" y="146" class="subtitle">2. Зависимость скорости движения V от плотности потока D по формуле (П2.1) и таблице П2.8</text>
+
+  <!-- Зоны режимов на графике -->
+  <!-- Зона 1: Свободное движение -->
+  <rect x="85" y="165" width="135" height="175" fill="#dafbe1" fill-opacity="0.45"/>
+  <!-- Зона 2: Стеснённое движение -->
+  <rect x="220" y="165" width="330" height="175" fill="#ddf4ff" fill-opacity="0.45"/>
+  <!-- Зона 3: Режим скопления -->
+  <rect x="550" y="165" width="190" height="175" fill="#ffebe9" fill-opacity="0.45"/>
+
+  <!-- Вертикальные границы режимов -->
+  <line x1="220" y1="165" x2="220" y2="340" stroke="#1a7f37" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="550" y1="165" x2="550" y2="340" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <!-- Оси координат -->
+  <line x1="85" y1="340" x2="755" y2="340" stroke="#24292f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+  <line x1="85" y1="340" x2="85" y2="158" stroke="#24292f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+  <!-- Подписи осей -->
+  <text x="74" y="164" text-anchor="end" class="math">V, м/мин</text>
+  <text x="755" y="357" text-anchor="end" class="math">D, чел/м²</text>
+  <text x="75" y="344" text-anchor="end" class="muted">0</text>
+  <text x="75" y="198" text-anchor="end" class="math">V₀</text>
+
+  <!-- Подписи по оси X -->
+  <text x="220" y="356" text-anchor="middle" class="math" fill="#1a7f37">D₀</text>
+  <text x="550" y="356" text-anchor="middle" class="math" fill="#cf222e">D_скоп (Df = 0,9)</text>
+
+  <!-- Кривая V(D) -->
+  <!-- Плато V = V0 -->
+  <line x1="85" y1="194" x2="220" y2="194" stroke="#1a7f37" stroke-width="3"/>
+  <!-- Логарифмический спад П2.1 -->
+  <path d="M 220 194 C 275 232, 390 272, 550 294" fill="none" stroke="#0969da" stroke-width="3"/>
+  <!-- Скачок и гипербола скопления q_Dmax / (D*f) -->
+  <line x1="550" y1="294" x2="550" y2="306" stroke="#cf222e" stroke-width="2" stroke-dasharray="2,2"/>
+  <path d="M 550 306 Q 635 316, 735 323" fill="none" stroke="#cf222e" stroke-width="3"/>
+
+  <!-- Узлы переключения на кривой -->
+  <circle cx="220" cy="194" r="4.5" fill="#1a7f37"/>
+  <circle cx="550" cy="294" r="4.5" fill="#0969da"/>
+  <circle cx="550" cy="306" r="4.5" fill="#cf222e"/>
+
+  <!-- Аннотации внутри зон -->
+  <text x="152" y="182" text-anchor="middle" class="label" fill="#1a7f37" font-weight="600">Свободное движение</text>
+  <text x="152" y="214" text-anchor="middle" class="math" fill="#1a7f37">V(D) = V₀</text>
+  <text x="152" y="230" text-anchor="middle" class="muted">при D ≤ D₀</text>
+
+  <text x="385" y="182" text-anchor="middle" class="label" fill="#0969da" font-weight="600">Стеснённое движение (формула П2.1)</text>
+  <text x="395" y="222" text-anchor="middle" class="formula">V(D) = V₀ · (1 − a · ln(D / D₀)) · m</text>
+  <text x="395" y="240" text-anchor="middle" class="muted">ограничение сверху: V ≤ q_max / (D · f)</text>
+
+  <text x="645" y="182" text-anchor="middle" class="label" fill="#cf222e" font-weight="600">Режим скопления</text>
+  <text x="645" y="274" text-anchor="middle" class="math" fill="#cf222e">V(D) = q_Dmax / (D · f)</text>
+  <text x="645" y="290" text-anchor="middle" class="muted">при Df &gt; 0,9 м²/м²</text>
+</svg>
