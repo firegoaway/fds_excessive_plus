@@ -67,7 +67,7 @@
 
   <!-- ПРАВАЯ ПАНЕЛЬ: Блуждающий шаг WANDER -->
   <rect x="456" y="18" width="344" height="294" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
-  <text x="628" y="40" text-anchor="middle" class="subtitle">2. Блуждающий шаг обновления скорости</text>
+  <text x="628" y="40" text-anchor="middle" class="subtitle">2. Блуждающий шаг пересчёта скорости</text>
 
   <rect x="474" y="54" width="308" height="190" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
 
@@ -107,6 +107,6 @@
 
   <!-- Плашка вывода справа -->
   <rect x="474" y="252" width="308" height="48" rx="4" fill="#dafbe1" stroke="#2da44e" stroke-width="1"/>
-  <text x="628" y="270" text-anchor="middle" class="label" fill="#1a7f37" font-weight="600">Десинхронизация моментов обновления</text>
+  <text x="628" y="270" text-anchor="middle" class="label" fill="#1a7f37" font-weight="600">Рассогласование моментов пересчёта скорости</text>
   <text x="628" y="289" text-anchor="middle" class="muted">Обеспечивает разброс для квантиля P = 0.999</text>
 </svg>
