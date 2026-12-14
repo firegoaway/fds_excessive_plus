@@ -62,11 +62,56 @@ MODULE EVACPLUS
    USE TYPES
    USE COMP_FUNCTIONS, ONLY: CHECKREAD, SHUTDOWN, GET_FILE_NUMBER, SECOND, CHECK_XB
    USE MEMORY_FUNCTIONS, ONLY: CHKMEMERR
+   USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_INT, C_DOUBLE, C_SIGNED_CHAR
 !$ USE OMP_LIB   ! активен только при сборке с OpenMP (этап 4)
    IMPLICIT NONE
    PRIVATE
    PUBLIC :: EVAC_PLUS_READ_INIT, READ_EVAC_PLUS, EVAC_PLUS_INITIALIZE, EVAC_PLUS_STEP, EVAC_PLUS_DUMP, &
              EVAC_PLUS_INIT_DUMPS, EVAC_PLUS_DUMP_CSV, EVAC_PLUS_FINAL_STATS, GET_REV_EVACP
+   ! Построитель графа evac_pathfinder (C++17, R29z9a): память выделяет Фортран,
+   ! через границу — только скаляры по значению и переданные буферы
+   INTERFACE
+      SUBROUTINE evpf_build_graph(nx, ny, x0, y0, dx, dy, z_floor, pass, n_src, src_rect, n_exit, exit_xy, &
+                                  door_max_width, door_max_len, min_seg_len, width_quantum, &
+                                  path_min_width, width_tolerance, max_seg, n_seg, &
+                                  seg, next1, next2, src_entry, diag_code, diag_index, diag_xy) &
+                                  BIND(C, NAME='evpf_build_graph')
+         IMPORT :: C_INT, C_DOUBLE, C_SIGNED_CHAR
+         INTEGER(C_INT), VALUE :: nx, ny
+         REAL(C_DOUBLE), VALUE :: x0, y0, dx, dy, z_floor
+         INTEGER(C_SIGNED_CHAR), INTENT(IN) :: pass(*)
+         INTEGER(C_INT), VALUE :: n_src
+         REAL(C_DOUBLE), INTENT(IN) :: src_rect(*)
+         INTEGER(C_INT), VALUE :: n_exit
+         REAL(C_DOUBLE), INTENT(IN) :: exit_xy(*)
+         REAL(C_DOUBLE), VALUE :: door_max_width, door_max_len, min_seg_len, width_quantum, path_min_width, width_tolerance
+         INTEGER(C_INT), VALUE :: max_seg
+         INTEGER(C_INT), INTENT(OUT) :: n_seg
+         REAL(C_DOUBLE), INTENT(OUT) :: seg(*)
+         INTEGER(C_INT), INTENT(OUT) :: next1(*), next2(*), src_entry(*)
+         INTEGER(C_INT), INTENT(OUT) :: diag_code, diag_index
+         REAL(C_DOUBLE), INTENT(OUT) :: diag_xy(*)
+      END SUBROUTINE evpf_build_graph
+   END INTERFACE
+
+   ! Параметры автопостроения графа (&EVPL AUTO_GRAPH)
+   LOGICAL :: EVP_AUTOGRAPH = .FALSE., EVP_DUMPAUTO = .FALSE.
+   REAL(EB) :: EVP_MINHEAD = 1.9_EB      ! минимальная высота свободного пространства, м
+   REAL(EB) :: EVP_MAXSTEP = 0.25_EB     ! допустимый перепад ступени, м (очередь 2)
+   REAL(EB), PARAMETER :: EVP_AG_DOORW = 2.4_EB   ! ширина сужения для вида пути DOOR, м
+   REAL(EB), PARAMETER :: EVP_AG_DOORL = 1.0_EB   ! длина сужения для вида пути DOOR, м
+   REAL(EB), PARAMETER :: EVP_AG_SEGLEN = 1.0_EB  ! минимальная длина горизонтального отрезка, м
+   REAL(EB), PARAMETER :: EVP_AG_WQ = 0.05_EB     ! квант округления ширины вверх, м
+   REAL(EB), PARAMETER :: EVP_AG_MINB = 0.7_EB    ! минимальная допустимая ширина участка, м
+   REAL(EB), PARAMETER :: EVP_AG_WTOL = 0.25_EB   ! допуск приведения схлопнутого сеткой проёма к нормативной ширине, м
+   REAL(EB) :: EVP_AG_DX = 0._EB                  ! шаг сетки построителя (&EVPL AUTO_GRAPH_DX; 0 — шаг сетки эвакуации)
+   INTEGER :: EVP_NAUTO = 0                     ! число построенных участков
+   INTEGER :: EVP_AG_NX = 0, EVP_AG_NY = 0      ! размер растра проходимости
+   REAL(EB) :: EVP_AG_ZF = 0._EB                ! отметка поверхности
+   INTEGER(C_SIGNED_CHAR), ALLOCATABLE, TARGET :: EVP_AG_PASS(:)
+   REAL(C_DOUBLE), ALLOCATABLE, TARGET :: EVP_AG_SEG(:,:), EVP_AG_SRCXY(:), EVP_AG_EXXY(:)
+   INTEGER(C_INT), ALLOCATABLE, TARGET :: EVP_AG_N1(:), EVP_AG_N2(:), EVP_AG_SRC(:)
+   CHARACTER(60), ALLOCATABLE :: EVP_AG_SRCID(:)
 
    INTEGER, PARAMETER :: EVP_NCLASS = 16    ! 1..7 = М0-1..М0-7; 8=М1; 9=М2; 10=М3; 11=М4;
                                             ! 12=M1D; 13=M1C; 14=M1G; 15=M1B; 16=M2S (подкатегории П2.7)
@@ -244,8 +289,11 @@ SUBROUTINE READ_EVAC_PLUS
     INTEGER :: IOS, N, NSG, NEX, NHR, NSOURCE, NTOT, SEED, NLOCAL, RUNS
     REAL(EB) :: DT, SIGMA_V0, PROTOCOL_DT, RELAX_LEN, CV, PROB
     CHARACTER(30) :: MODE
-    LOGICAL :: OLD_ENGINE
-    NAMELIST /EVPL/ DT, MODE, SEED, SIGMA_V0, NLOCAL, PROTOCOL_DT, RELAX_LEN, RUNS, PROB
+    LOGICAL :: OLD_ENGINE, AUTO_GRAPH, DUMP_AUTO_GRAPH
+    REAL(EB) :: MIN_HEADROOM, MAX_STEP_HEIGHT
+    REAL(EB) :: AUTO_GRAPH_DX
+    NAMELIST /EVPL/ DT, MODE, SEED, SIGMA_V0, NLOCAL, PROTOCOL_DT, RELAX_LEN, RUNS, PROB, &
+                     AUTO_GRAPH, MIN_HEADROOM, MAX_STEP_HEIGHT, DUMP_AUTO_GRAPH, AUTO_GRAPH_DX
 
    IF (.NOT. EVAC_PLUS) THEN
       ! Группы EVAC+ без включения — явная диагностика (молчаливый пропуск недопустим)
@@ -294,6 +342,11 @@ SUBROUTINE READ_EVAC_PLUS
       RELAX_LEN = 5.0_EB
       RUNS = -1                 ! признак «не задано» — по умолчанию зависит от режима
       PROB = 0.999_EB
+      AUTO_GRAPH = .FALSE.       ! R29z9a: автопостроение графа из геометрии сетки
+      MIN_HEADROOM = 1.9_EB
+      MAX_STEP_HEIGHT = 0.25_EB
+      DUMP_AUTO_GRAPH = .FALSE.  ! выгрузка построенного графа в CHID_evac_auto.fds
+      AUTO_GRAPH_DX = 0._EB     ! шаг сетки построителя графа; 0 — шаг сетки эвакуации
    REWIND(LU_INPUT)
    CALL CHECKREAD('EVPL', LU_INPUT, IOS)
    IF (IOS == 0) THEN
@@ -309,6 +362,15 @@ SUBROUTINE READ_EVAC_PLUS
        CALL SHUTDOWN('ERROR: EVPL RELAX_LEN must be within [0,100] m')
     EVP_PROTDT = PROTOCOL_DT
     EVP_RELAX = RELAX_LEN
+    IF (MIN_HEADROOM <= 0._EB .OR. MIN_HEADROOM > 10._EB) CALL SHUTDOWN('ERROR: EVPL MIN_HEADROOM must be within (0,10] m')
+    IF (MAX_STEP_HEIGHT < 0._EB .OR. MAX_STEP_HEIGHT > 1._EB) CALL SHUTDOWN('ERROR: EVPL MAX_STEP_HEIGHT must be within [0,1] m')
+    IF (AUTO_GRAPH_DX < 0._EB .OR. (AUTO_GRAPH_DX > 0._EB .AND. (AUTO_GRAPH_DX < 0.05_EB .OR. AUTO_GRAPH_DX > 2._EB))) &
+       CALL SHUTDOWN('ERROR: EVPL AUTO_GRAPH_DX must be 0 (evacuation mesh step) or within [0.05,2] m')
+    EVP_AUTOGRAPH = AUTO_GRAPH
+    EVP_DUMPAUTO = DUMP_AUTO_GRAPH
+    EVP_MINHEAD = MIN_HEADROOM
+    EVP_MAXSTEP = MAX_STEP_HEIGHT
+    EVP_AG_DX = AUTO_GRAPH_DX
    EVP_SEED = SEED
    EVP_SIGMA_V0 = SIGMA_V0
    EVP_NLOCAL = NLOCAL
@@ -349,12 +411,16 @@ SUBROUTINE READ_EVAC_PLUS
    CALL EVP_SCAN_GROUP('EVSG', NSG)
    CALL EVP_SCAN_GROUP('EVEX', NEX)
    CALL EVP_SCAN_GROUP('EVHR', NHR)
-   IF (NSG < 1) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG segment')
+   IF (NSG < 1 .AND. .NOT. EVP_AUTOGRAPH) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG segment (or &EVPL AUTO_GRAPH=.TRUE.)')
    IF (NEX < 1) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVEX exit')
-   EVP_NSG = NSG
-   EVP_NEX = NEX
    EVP_NHR = NHR
-   EVP_NSGTOT = NSG + NEX
+   ! Автопостроение графа (R29z9a): карта проходимости из воксельной геометрии
+   ! сетки эвакуации и построитель evac_pathfinder; ручные &EVSG сохраняются
+   EVP_NAUTO = 0
+   IF (EVP_AUTOGRAPH) CALL EVP_AUTO_BUILD(NEX, NHR, EVP_NAUTO)
+   EVP_NSG = NSG + EVP_NAUTO
+   EVP_NEX = NEX
+   EVP_NSGTOT = EVP_NSG + NEX
 
    ALLOCATE(SG_ID(EVP_NSGTOT))
    ALLOCATE(SG_X1(EVP_NSGTOT)); ALLOCATE(SG_Y1(EVP_NSGTOT))
@@ -397,6 +463,7 @@ SUBROUTINE READ_EVAC_PLUS
             WHERE (CLS(N)%SIG == 0._EB .AND. CLS(N)%V0 > 0._EB) CLS(N)%SIG = CV*CLS(N)%V0
          ENDDO
       ENDIF
+    IF (EVP_AUTOGRAPH) CALL EVP_AUTO_FILL(NSG, NEX, NHR)
     CALL EVP_RESOLVE_NEXT
     REWIND(LU_INPUT)
 
@@ -552,6 +619,327 @@ SUBROUTINE EVP_SCAN_GROUP(NAME4, NCOUNT)
 END SUBROUTINE EVP_SCAN_GROUP
 
 
+! ---------------------------------------------------------------------------
+! Автопостроение графа эвакуации (AUTO_GRAPH, очередь 1: одна горизонтальная
+! поверхность — отметка z0 сетки эвакуации). Карта проходимости строится по списку
+! препятствий OBSTRUCTION (заполнен в READ_OBST; разметка SOLID сеток выполняется
+! позже, при инициализации): столбец проходим, если ни одно препятствие не занимает
+! точку пола и свободный напор над полом не менее MIN_HEADROOM. Построитель
+! evac_pathfinder (C++17) вызывается дважды: запрос ёмкости и заполнение. Результат
+! хранится до EVP_AUTO_FILL.
+! ---------------------------------------------------------------------------
+SUBROUTINE EVP_AUTO_PRESCAN(NEX, NHR)
+   ! Геометрия выходов (&EVEX) и источников (&EVHR) до распределения массивов
+   INTEGER, INTENT(IN) :: NEX, NHR
+   REAL(EB) :: XB(6), WIDTH, T_PRE
+   CHARACTER(60) :: ID, EXIT_ID
+   CHARACTER(30) :: CLASS
+   LOGICAL :: COUNT_ONLY
+   INTEGER :: IOS, K, N
+   NAMELIST /EVEX/ ID, XB, WIDTH, COUNT_ONLY
+   NAMELIST /EVHR/ ID, XB, N, CLASS, T_PRE, EXIT_ID
+
+   ALLOCATE(EVP_AG_EXXY(2*MAX(NEX,1)))
+   REWIND(LU_INPUT)
+   K = 0
+   DO
+      CALL CHECKREAD('EVEX', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT
+      ID = 'null'; XB = 0._EB; WIDTH = 1.0_EB; COUNT_ONLY = .FALSE.
+      READ(LU_INPUT, EVEX, END=10, ERR=21, IOSTAT=IOS)
+      21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVEX line')
+      K = K + 1
+      CALL CHECK_XB(XB)
+      EVP_AG_EXXY(2*K-1) = REAL(0.5_EB*(XB(1)+XB(2)),C_DOUBLE)
+      EVP_AG_EXXY(2*K)   = REAL(0.5_EB*(XB(3)+XB(4)),C_DOUBLE)
+   ENDDO
+10 CONTINUE
+   REWIND(LU_INPUT)
+   ALLOCATE(EVP_AG_SRCXY(4*MAX(NHR,1)))
+   ALLOCATE(EVP_AG_SRCID(MAX(NHR,1)))
+   K = 0
+   DO
+      CALL CHECKREAD('EVHR', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT
+      ID = 'null'; XB = 0._EB; N = 0; CLASS = 'M0-3'; T_PRE = 0._EB; EXIT_ID = 'null'
+      READ(LU_INPUT, EVHR, END=20, ERR=22, IOSTAT=IOS)
+      22 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVHR line')
+      K = K + 1
+      CALL CHECK_XB(XB)
+      EVP_AG_SRCXY(4*K-3) = REAL(XB(1),C_DOUBLE); EVP_AG_SRCXY(4*K-2) = REAL(XB(2),C_DOUBLE)
+      EVP_AG_SRCXY(4*K-1) = REAL(XB(3),C_DOUBLE); EVP_AG_SRCXY(4*K)   = REAL(XB(4),C_DOUBLE)
+      EVP_AG_SRCID(K) = TRIM(ID)
+   ENDDO
+20 CONTINUE
+   REWIND(LU_INPUT)
+END SUBROUTINE EVP_AUTO_PRESCAN
+
+
+SUBROUTINE EVP_AUTO_BUILD(NEX, NHR, NAUTO)
+   ! Карта проходимости из геометрии препятствий и вызов построителя
+   INTEGER, INTENT(IN) :: NEX, NHR
+   INTEGER, INTENT(OUT) :: NAUTO
+   TYPE (MESH_TYPE), POINTER :: M => NULL()
+   TYPE (OBSTRUCTION_TYPE), POINTER :: OB => NULL()
+   INTEGER :: NM, I, J, K, IO, NFREE, NX, NY, I1, I2, J1, J2
+   REAL(EB) :: DDX, DDY, GX0, GY0, WX, WY, ZF, SX, SY
+   REAL(EB) :: OX1, OX2, OY1, OY2, OZ1, OZ2
+   REAL(EB), ALLOCATABLE :: HEADM(:,:)
+   INTEGER(C_INT) :: C_NSEG, C_CODE, C_IDX, C_MAX
+   REAL(C_DOUBLE), TARGET :: C_DSEG(8), C_DXY(2)
+   INTEGER(C_INT), TARGET :: C_DN1(2), C_DN2(2)
+   REAL(C_DOUBLE) :: C_XY(2)
+   REAL(EB), PARAMETER :: EPSG = 1.E-6_EB
+
+   NAUTO = 0
+   NM = 0
+   DO K = 1, NMESHES
+      IF (EVACUATION_ONLY(K) .AND. EVACUATION_GRID(K)) THEN
+         NM = K; EXIT
+      ENDIF
+   ENDDO
+   IF (NM == 0) CALL SHUTDOWN('ERROR: AUTO_GRAPH: no evacuation mesh (EVACUATION=.TRUE., EVAC_HUMANS=.TRUE.)')
+   M => MESHES(NM)
+   IF (.NOT. ASSOCIATED(M%OBSTRUCTION)) CALL SHUTDOWN('ERROR: AUTO_GRAPH: obstruction list of the evacuation mesh is not available')
+   IF (M%IBAR < 2 .OR. M%JBAR < 2) CALL SHUTDOWN('ERROR: AUTO_GRAPH: evacuation mesh must have at least 2 cells in x and y')
+
+   ! Сетка построителя: по умолчанию — сетка эвакуации (её шаг задаёт пользователь,
+   ! по умолчанию рекомендован шаг пожарной сетки); AUTO_GRAPH_DX > 0 — свой шаг
+   GX0 = MIN(M%X(0),M%X(M%IBAR)); WX = ABS(M%X(M%IBAR) - M%X(0))
+   GY0 = MIN(M%Y(0),M%Y(M%JBAR)); WY = ABS(M%Y(M%JBAR) - M%Y(0))
+   IF (EVP_AG_DX > 0._EB) THEN
+      NX = MAX(2,NINT(WX/EVP_AG_DX)); NY = MAX(2,NINT(WY/EVP_AG_DX))
+      DDX = WX/REAL(NX,EB); DDY = WY/REAL(NY,EB)
+   ELSE
+      DDX = M%X(1) - M%X(0)
+      DDY = M%Y(1) - M%Y(0)
+      IF (ANY(ABS((M%X(1:M%IBAR) - M%X(0:M%IBAR-1)) - DDX) > EPSG) .OR. &
+          ANY(ABS((M%Y(1:M%JBAR) - M%Y(0:M%JBAR-1)) - DDY) > EPSG)) &
+         CALL SHUTDOWN('ERROR: AUTO_GRAPH: evacuation mesh must be uniform in x and y (or set AUTO_GRAPH_DX)')
+      NX = M%IBAR; NY = M%JBAR
+   ENDIF
+   ZF = M%Z(0)   ! отметка пола (одна поверхность, очередь 1)
+
+   CALL EVP_AUTO_PRESCAN(NEX, NHR)
+
+   ! Карта проходимости: HEADM(i,j) — свободный напор над полом в столбце (меньше нуля,
+   ! если препятствие занимает точку пола). Препятствие ниже пола или с напором не ниже
+   ! MIN_HEADROOM над полом не учитывается. Тонкое (тоньше шага) препятствие занимает
+   ! клетку с его центром (как FDS размещает тонкие OBST), иначе — все перекрываемые клетки.
+   ! Список препятствий — сетки эвакуации (READ_OBST обрезал их по её XB и применил HOLE);
+   ! поэтому сетка эвакуации должна охватывать по высоте весь этаж (например, z = 0..3 м),
+   ! иначе препятствия выше неё в проверке напора не участвуют.
+   ALLOCATE(HEADM(NX,NY))
+   HEADM = HUGE(1._EB)
+   DO IO = 1, M%N_OBST
+      OB => M%OBSTRUCTION(IO)
+      OX1 = MIN(OB%X1,OB%X2); OX2 = MAX(OB%X1,OB%X2)
+      OY1 = MIN(OB%Y1,OB%Y2); OY2 = MAX(OB%Y1,OB%Y2)
+      OZ1 = MIN(OB%Z1,OB%Z2); OZ2 = MAX(OB%Z1,OB%Z2)
+      IF (OZ2 <= ZF + EPSG) CYCLE                              ! целиком ниже пола
+      IF (OZ1 - ZF >= EVP_MINHEAD - EPSG) CYCLE                ! напор под препятствием достаточен
+      SX = OX2 - OX1
+      IF (SX < DDX - EPSG) THEN
+         I1 = FLOOR((0.5_EB*(OX1+OX2) - GX0)/DDX); I2 = I1
+      ELSE
+         I1 = FLOOR((OX1 - GX0)/DDX + EPSG); I2 = CEILING((OX2 - GX0)/DDX - EPSG) - 1
+      ENDIF
+      SY = OY2 - OY1
+      IF (SY < DDY - EPSG) THEN
+         J1 = FLOOR((0.5_EB*(OY1+OY2) - GY0)/DDY); J2 = J1
+      ELSE
+         J1 = FLOOR((OY1 - GY0)/DDY + EPSG); J2 = CEILING((OY2 - GY0)/DDY - EPSG) - 1
+      ENDIF
+      I1 = MAX(0,MIN(NX-1,I1)); I2 = MAX(0,MIN(NX-1,I2))
+      J1 = MAX(0,MIN(NY-1,J1)); J2 = MAX(0,MIN(NY-1,J2))
+      DO J = J1, J2
+         DO I = I1, I2
+            HEADM(I+1,J+1) = MIN(HEADM(I+1,J+1), OZ1 - ZF)
+         ENDDO
+      ENDDO
+   ENDDO
+   EVP_AG_NX = NX; EVP_AG_NY = NY
+   ALLOCATE(EVP_AG_PASS(NX*NY))
+   EVP_AG_PASS = 0_C_SIGNED_CHAR
+   NFREE = 0
+   DO J = 1, NY
+      DO I = 1, NX
+         IF (HEADM(I,J) >= EVP_MINHEAD - EPSG) THEN
+            EVP_AG_PASS(I + (J-1)*NX) = 1_C_SIGNED_CHAR
+            NFREE = NFREE + 1
+         ENDIF
+      ENDDO
+   ENDDO
+   DEALLOCATE(HEADM)
+   IF (NFREE == 0) THEN
+      WRITE(MESSAGE,'(A)') 'ERROR: AUTO_GRAPH: no walkable cells: no column has MIN_HEADROOM of free space above the floor'
+      CALL SHUTDOWN(MESSAGE)
+   ENDIF
+   EVP_AG_ZF = ZF
+   IF (MYID == 0) WRITE(LU_OUTPUT,'(A,I6,A,I5,A,I5,A,F7.3,A,F7.3,A,F6.2,A)') &
+      ' EVAC+ AUTO_GRAPH: walkable cells ',NFREE,' on a ',NX,' x ',NY,' grid, step ',DDX,' x ',DDY, &
+      ' m, floor z = ',EVP_AG_ZF,' m (queue 1: one walkable surface)'
+
+   ! Первый вызов: запрос ёмкости
+   C_MAX = 0_C_INT
+   ALLOCATE(EVP_AG_SRC(MAX(NHR,1)))
+   CALL evpf_build_graph(INT(NX,C_INT), INT(NY,C_INT), REAL(GX0,C_DOUBLE), REAL(GY0,C_DOUBLE), &
+        REAL(DDX,C_DOUBLE), REAL(DDY,C_DOUBLE), REAL(EVP_AG_ZF,C_DOUBLE), EVP_AG_PASS, &
+        INT(NHR,C_INT), EVP_AG_SRCXY, INT(NEX,C_INT), EVP_AG_EXXY, &
+        REAL(EVP_AG_DOORW,C_DOUBLE), REAL(EVP_AG_DOORL,C_DOUBLE), REAL(EVP_AG_SEGLEN,C_DOUBLE), REAL(EVP_AG_WQ,C_DOUBLE), &
+        REAL(EVP_AG_MINB,C_DOUBLE), REAL(EVP_AG_WTOL,C_DOUBLE), &
+        C_MAX, C_NSEG, C_DSEG, C_DN1, C_DN2, EVP_AG_SRC, C_CODE, C_IDX, C_DXY)
+   IF (C_CODE == 6_C_INT) THEN
+      ALLOCATE(EVP_AG_SEG(8,C_NSEG)); ALLOCATE(EVP_AG_N1(C_NSEG)); ALLOCATE(EVP_AG_N2(C_NSEG))
+      CALL evpf_build_graph(INT(NX,C_INT), INT(NY,C_INT), REAL(GX0,C_DOUBLE), REAL(GY0,C_DOUBLE), &
+           REAL(DDX,C_DOUBLE), REAL(DDY,C_DOUBLE), REAL(EVP_AG_ZF,C_DOUBLE), EVP_AG_PASS, &
+           INT(NHR,C_INT), EVP_AG_SRCXY, INT(NEX,C_INT), EVP_AG_EXXY, &
+           REAL(EVP_AG_DOORW,C_DOUBLE), REAL(EVP_AG_DOORL,C_DOUBLE), REAL(EVP_AG_SEGLEN,C_DOUBLE), REAL(EVP_AG_WQ,C_DOUBLE), &
+           REAL(EVP_AG_MINB,C_DOUBLE), REAL(EVP_AG_WTOL,C_DOUBLE), &
+           C_NSEG, C_NSEG, EVP_AG_SEG, EVP_AG_N1, EVP_AG_N2, EVP_AG_SRC, C_CODE, C_IDX, C_XY)
+      C_DXY = C_XY   ! diagnostics of the second call (the first call filled C_DXY already)
+   ELSEIF (C_CODE == 0_C_INT) THEN
+      CALL SHUTDOWN('ERROR: AUTO_GRAPH: builder returned no segments')
+   ENDIF
+   IF (C_CODE /= 0_C_INT) THEN
+      SELECT CASE (C_CODE)
+      CASE (3_C_INT, 5_C_INT)
+         WRITE(MESSAGE,'(A,A,A,I0,A,F9.2,A,F9.2)') 'ERROR: AUTO_GRAPH: source ',TRIM(EVP_AG_SRCID(MAX(1,C_IDX))), &
+            ' (#',C_IDX,') has no walkable route to any exit, point x=',REAL(C_DXY(1),EB),' m, y=',REAL(C_DXY(2),EB)
+      CASE (4_C_INT)
+         WRITE(MESSAGE,'(A,I0,A,F9.2,A,F9.2)') 'ERROR: AUTO_GRAPH: exit #',C_IDX, &
+            ' is unreachable (no walkable route from any source), point x=',REAL(C_DXY(1),EB),' m, y=',REAL(C_DXY(2),EB)
+      CASE (2_C_INT)
+         WRITE(MESSAGE,'(A)') 'ERROR: AUTO_GRAPH: no walkable cells'
+      CASE (7_C_INT)
+         WRITE(MESSAGE,'(A)') 'ERROR: AUTO_GRAPH: internal builder error'
+      CASE DEFAULT
+         WRITE(MESSAGE,'(A,I0)') 'ERROR: AUTO_GRAPH: builder error code ',C_CODE
+      END SELECT
+      CALL SHUTDOWN(MESSAGE)
+   ENDIF
+   NAUTO = C_NSEG
+   IF (MYID == 0) WRITE(LU_OUTPUT,'(A,I6,A,I6,A,I6,A,I6)') ' EVAC+ AUTO_GRAPH: segments built ',NAUTO, &
+      ' from ',NFREE,' walkable cells; exits ',NEX,', sources ',NHR
+   DEALLOCATE(EVP_AG_PASS)
+END SUBROUTINE EVP_AUTO_BUILD
+
+
+SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
+   ! Перенос построенных участков в штатные структуры (сегменты NSG+1..NSG+NAUTO)
+   ! и при DUMP_AUTO_GRAPH выгрузка графа в CHID_evac_auto.fds
+   INTEGER, INTENT(IN) :: NSG, NEX, NHR
+   INTEGER :: S, A, K, T, KD, NDX, LU, IOS
+   REAL(EB) :: X1, X2, Y1, Y2, W, ZZ, LN
+   CHARACTER(30) :: KNAME, N1T, N2T
+   CHARACTER(80) :: FNAME
+
+   IF (EVP_NAUTO <= 0) RETURN
+   DO A = 1, EVP_NAUTO
+      S = NSG + A
+      WRITE(SG_ID(S),'(A,I4.4)') 'AG_',A
+      DO T = 1, NSG
+         IF (TRIM(SG_ID(T)) == TRIM(SG_ID(S))) THEN
+            WRITE(MESSAGE,'(A,A,A)') 'ERROR: EVSG duplicate ID: ',TRIM(SG_ID(S)),' (AUTO_GRAPH)'
+            CALL SHUTDOWN(MESSAGE)
+         ENDIF
+      ENDDO
+      SG_X1(S) = REAL(EVP_AG_SEG(1,A),EB); SG_Y1(S) = REAL(EVP_AG_SEG(2,A),EB)
+      SG_X2(S) = REAL(EVP_AG_SEG(3,A),EB); SG_Y2(S) = REAL(EVP_AG_SEG(4,A),EB)
+      SG_Z(S)  = REAL(EVP_AG_SEG(5,A),EB)
+      SG_B(S)  = REAL(EVP_AG_SEG(6,A),EB)
+      KD = NINT(EVP_AG_SEG(7,A))
+      IF (KD < 1 .OR. KD > 6) CALL SHUTDOWN('ERROR: AUTO_GRAPH: builder returned unknown path kind')
+      SG_KIND(S) = KD
+      SG_LEN(S) = REAL(EVP_AG_SEG(8,A),EB)
+      IF (SG_B(S) < EVP_AG_MINB) THEN
+         WRITE(MESSAGE,'(A,A,A,F6.2,A,F8.2,A,F8.2)') 'ERROR: AUTO_GRAPH segment ',TRIM(SG_ID(S)), &
+            ': measured width below 0.7 m: ',SG_B(S),' m at x=',SG_X1(S),' m, y=',SG_Y1(S)
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+      IF (KD /= 2 .AND. SG_LEN(S) < 0.05_EB) THEN
+         WRITE(MESSAGE,'(A,A,A,F6.3)') 'ERROR: AUTO_GRAPH segment ',TRIM(SG_ID(S)), &
+            ': non-DOOR segment shorter than 0.05 m: ',SG_LEN(S)
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+      T = EVP_AG_N1(A)
+      IF (T > 0) THEN
+         WRITE(N1T,'(A,I4.4)') 'AG_',T
+      ELSEIF (T < 0) THEN
+         N1T = TRIM(EX_ID(-T))
+      ELSE
+         N1T = 'null'
+      ENDIF
+      T = EVP_AG_N2(A)
+      IF (T > 0) THEN
+         WRITE(N2T,'(A,I4.4)') 'AG_',T
+      ELSEIF (T < 0) THEN
+         N2T = TRIM(EX_ID(-T))
+      ELSE
+         N2T = 'null'
+      ENDIF
+      IF (N1T == 'null') THEN
+         WRITE(MESSAGE,'(A,A,A)') 'ERROR: AUTO_GRAPH segment ',TRIM(SG_ID(S)),': dead end (no NEXT)'
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+      EVP_NEXTTXT(1,S) = TRIM(N1T)
+      EVP_NEXTTXT(2,S) = TRIM(N2T)
+   ENDDO
+
+   IF (.NOT. EVP_DUMPAUTO) RETURN
+   IF (MYID /= 0) RETURN
+   ! на этапе ввода FILE_COUNTER ещё не выделен (INITIALIZE_GLOBAL_DUMPS), поэтому NEWUNIT
+   OPEN(NEWUNIT=LU, FILE=TRIM(CHID)//'_evac_auto.fds', FORM='FORMATTED', STATUS='REPLACE', IOSTAT=IOS)
+   IF (IOS /= 0) RETURN
+   WRITE(LU,'(A)') "! EVAC+ AUTO_GRAPH dump: graph built from the mesh geometry (R29z9a)."
+   WRITE(LU,'(A)') "! Manual &EVSG segments are followed by the generated ones (ID 'AG_nnnn')."
+   DO S = 1, NSG + EVP_NAUTO
+      CALL EVP_KIND_NAME(SG_KIND(S), KNAME)
+      X1 = MIN(SG_X1(S),SG_X2(S)); X2 = MAX(SG_X1(S),SG_X2(S))
+      Y1 = MIN(SG_Y1(S),SG_Y2(S)); Y2 = MAX(SG_Y1(S),SG_Y2(S))
+      IF (ABS(X2-X1) < 1.E-9_EB) X2 = X1
+      IF (ABS(Y2-Y1) < 1.E-9_EB) Y2 = Y1
+      IF (TRIM(EVP_NEXTTXT(2,S)) == 'null') THEN
+         WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A,A,A,A,A)') &
+            "&EVSG ID='",TRIM(SG_ID(S)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S), &
+            ", WIDTH=",SG_B(S),", KIND='",TRIM(KNAME),"', NEXT='",TRIM(EVP_NEXTTXT(1,S)),"' /"
+      ELSE
+         WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A,A,A,A,A,A,A,A)') &
+            "&EVSG ID='",TRIM(SG_ID(S)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S), &
+            ", WIDTH=",SG_B(S),", KIND='",TRIM(KNAME),"', NEXT='",TRIM(EVP_NEXTTXT(1,S)), &
+            "','",TRIM(EVP_NEXTTXT(2,S)),"' /"
+      ENDIF
+   ENDDO
+   DO K = 1, NEX
+      S = NSG + EVP_NAUTO + K
+      X1 = MIN(SG_X1(S),SG_X2(S)); X2 = MAX(SG_X1(S),SG_X2(S))
+      Y1 = MIN(SG_Y1(S),SG_Y2(S)); Y2 = MAX(SG_Y1(S),SG_Y2(S))
+      IF (ABS(X2-X1) < 1.E-9_EB) X2 = X1
+      IF (ABS(Y2-Y1) < 1.E-9_EB) Y2 = Y1
+      WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A)') &
+         "&EVEX ID='",TRIM(EX_ID(K)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S),", WIDTH=",SG_B(S), &
+         MERGE(", COUNT_ONLY=.TRUE.", "                   ", EX_IONLY(K))," /"
+   ENDDO
+   CLOSE(LU)
+   WRITE(LU_OUTPUT,'(A,A,A)') ' EVAC+ AUTO_GRAPH: graph dumped to ',TRIM(CHID),'_evac_auto.fds'
+END SUBROUTINE EVP_AUTO_FILL
+
+
+SUBROUTINE EVP_KIND_NAME(KD, KNAME)
+   INTEGER, INTENT(IN) :: KD
+   CHARACTER(30), INTENT(OUT) :: KNAME
+   SELECT CASE (KD)
+   CASE (1); KNAME = 'HORIZONTAL'
+   CASE (2); KNAME = 'DOOR'
+   CASE (3); KNAME = 'STAIR_DOWN'
+   CASE (4); KNAME = 'STAIR_UP'
+   CASE (5); KNAME = 'RAMP_DOWN'
+   CASE (6); KNAME = 'RAMP_UP'
+   CASE DEFAULT; KNAME = 'HORIZONTAL'
+   END SELECT
+END SUBROUTINE EVP_KIND_NAME
+
+
 SUBROUTINE EVP_READ_EVSG
    REAL(EB) :: XB(6), WIDTH
    CHARACTER(60) :: ID, NEXT(2)
@@ -587,8 +975,10 @@ SUBROUTINE EVP_READ_EVSG
    ENDDO EVP_SG_LOOP
 20 CONTINUE
 
-   DO K = 1, EVP_NSG
-      DO J = K+1, EVP_NSG
+   ! уникальность ID проверяется для пользовательских участков; построенные AG_nnnn
+   ! проверяются в EVP_AUTO_FILL
+   DO K = 1, EVP_NSG - EVP_NAUTO
+      DO J = K+1, EVP_NSG - EVP_NAUTO
          IF (TRIM(SG_ID(K)) == TRIM(SG_ID(J))) THEN
             WRITE(MESSAGE,'(A,A)') 'ERROR: EVSG duplicate ID: ',TRIM(SG_ID(K))
             CALL SHUTDOWN(MESSAGE)
@@ -1070,6 +1460,10 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
    ALLOCATE(VIS(EVP_NSGTOT)); ALLOCATE(BFSQ(EVP_NSGTOT))
    DO N = 1, EVP_NHR
       CALL EVP_SOURCE_SEGMENT(N, S)
+      IF (S == 0) THEN
+         WRITE(MESSAGE,'(A,A,A)') 'ERROR: EVHR ',TRIM(HR_ID(N)),': rectangle covers no segment (check AUTO_GRAPH or &EVSG geometry'
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
       VIS = 0
       CALL EVP_BFS(S, VIS, BFSQ)
       DO S = 1, EVP_NSGTOT

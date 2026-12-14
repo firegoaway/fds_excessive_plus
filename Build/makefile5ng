@@ -76,7 +76,7 @@ endif
 
 obj_mpi5 = prec.obj cons.obj type.obj mesh.obj func.obj pois.obj turb.obj irad.obj radi.obj \
            scrc.obj smvv.obj mpip.obj isob.obj devc.obj cut_face.obj \
-           part.obj vege.obj ctrl.obj ieva.obj evac_plus.obj hvac.obj \
+           part.obj vege.obj ctrl.obj ieva.obj evac_plus.obj evac_pathfinder.obj hvac.obj \
            mass.obj wall.obj fire.obj velo.obj pres.obj \
            init.obj dump.obj read.obj divg.obj main.obj
 
@@ -94,7 +94,7 @@ setup:
 setup_win:
 %.obj : %.mod
 
-.SUFFIXES: .f90 .c .o .obj
+.SUFFIXES: .f90 .c .cpp .o .obj
 
 .f90.o:
 	$(FCOMPL) -c $(FFLAGS) $<
@@ -104,6 +104,8 @@ setup_win:
 	$(CCOMPL) -c $(CFLAGS) $<
 .c.obj:
 	$(CCOMPL) -c $(CFLAGS) $<
+.cpp.obj:
+	$(CCOMPL) /nologo /O2 /std:c++17 /EHsc /MT /c $<
 
 # Files which have OpenMP compiler directives
 divg.obj: FFLAGS += $(FOPENMPFLAGS)

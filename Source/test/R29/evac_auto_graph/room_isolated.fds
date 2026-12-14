@@ -1,0 +1,14 @@
+&HEAD CHID='iso' TITLE='EVAC+ AUTO_GRAPH queue 1: isolated room, no route to the exit (diagnostic)' /
+! A closed 6 x 6 m room inside the mesh; the source is inside the room, the only exit is outside it.
+! Expected: the calculation stops with "AUTO_GRAPH: source ... has no walkable route to any exit".
+&MESH IJK=20,20,1, XB=0.0,20.0,0.0,20.0,0.0,3.0, EVACUATION=.TRUE., EVAC_HUMANS=.TRUE. /
+&TIME T_END=10.0 /
+&MISC EVACUATION_DRILL=.TRUE., EVAC_PLUS=.TRUE. /
+&EVPL DT=0.1, AUTO_GRAPH=.TRUE., DUMP_AUTO_GRAPH=.TRUE. /
+&OBST XB=5.0,11.0,5.0,5.5,0.0,3.0 /
+&OBST XB=5.0,11.0,11.5,12.0,0.0,3.0 /
+&OBST XB=5.0,5.5,5.0,12.0,0.0,3.0 /
+&OBST XB=10.5,11.0,5.0,12.0,0.0,3.0 /
+&EVEX ID='EX1', XB=20.0,20.0,10.0,10.0,0.0, WIDTH=2.0 /
+&EVHR ID='H1', XB=7.0,9.0,8.0,9.0, N=10, CLASS='M1', T_PRE=0.0 /
+&TAIL /
