@@ -58,6 +58,7 @@ EVAC+ является прямой модификацией модуля эва
 > Участок эвакуационного пути (горизонтальный путь, дверной проём, лестница, пандус) задаётся отрезком с заданной шириной и связью со следующим участком. Выход наружу – конечная вершина графа. Источник людей – прямоугольная область начального размещения людей, отнесённая к участку пути. Сеть участков, источники людей и выход образуют направленный граф, схема которого приведена ниже.
 
 ```mermaid
+%%{init: {'themeVariables': {'edgeLabelBackground': '#ffffff', 'tertiaryTextColor': '#1f2328', 'lineColor': '#8c959f'}}}%%
 flowchart LR
     subgraph Zone1 [Помещение 1]
         HR1["&EVHR<br/>Источник людей<br/>(область размещения)"] -. отнесён к .-> SG1("&EVSG<br/>Горизонтальный путь<br/>(ширина b₁)")
@@ -72,19 +73,22 @@ flowchart LR
     DOOR -- NEXT --> STAIR("&EVSG<br/>Лестничный марш<br/>(ширина b₄)")
     STAIR -- NEXT --> EXIT(["&EVEX<br/>Выход наружу<br/>(конечная вершина)"])
 
-    style HR1 fill:#f4f6f8,stroke:#5c6bc0,stroke-dasharray: 4 4
-    style HR2 fill:#f4f6f8,stroke:#5c6bc0,stroke-dasharray: 4 4
-    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style DOOR fill:#fff8e1,stroke:#f57f17,stroke-width:1.5px
-    style STAIR fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style EXIT fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style HR1 fill:#f4f6f8,stroke:#5c6bc0,stroke-dasharray: 4 4,color:#1f2328
+    style HR2 fill:#f4f6f8,stroke:#5c6bc0,stroke-dasharray: 4 4,color:#1f2328
+    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style DOOR fill:#fff8e1,stroke:#f57f17,stroke-width:1.5px,color:#1f2328
+    style STAIR fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style EXIT fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style Zone1 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
+    style Zone2 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
 ```
 
 > [!NOTE]
 > **Положение 2. Течение людей одномерно.** Каждый участок пути разбивается на элементарные отрезки со средним шагом сетки, близким к $1\text{ м}$ (термин определён в разделе 3.1). Положение человека задаётся одной непрерывной расчётной координатой вдоль осевой линии участка, поэтому он перемещается непрерывно, а не дискретными скачками по 1 м. Поперечная координата используется только для визуализации и на расчёт не влияет.
 
 ```mermaid
+%%{init: {'themeVariables': {'edgeLabelBackground': '#ffffff', 'tertiaryTextColor': '#1f2328', 'lineColor': '#8c959f'}}}%%
 flowchart LR
     subgraph Seg ["Участок пути (&EVSG) длиной L и шириной b"]
         direction LR
@@ -104,13 +108,13 @@ flowchart LR
     Seg ==> Calc
     Seg -.-> Vis
 
-    style Seg fill:#f8f9fa,stroke:#cfd8dc,stroke-width:1.5px
-    style L1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style L2 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style L3 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style LK fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style Calc fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px
-    style Vis fill:#fff8e1,stroke:#f57f17,stroke-width:1px
+    style Seg fill:#f8f9fa,stroke:#cfd8dc,stroke-width:1.5px,color:#1f2328
+    style L1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style L2 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style L3 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style LK fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style Calc fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px,color:#1f2328
+    style Vis fill:#fff8e1,stroke:#f57f17,stroke-width:1px,color:#1f2328
 ```
 
 | Параметр модели | Обозначение | Участие в расчёте | Назначение |
@@ -214,6 +218,7 @@ $L_{S}$ – длина участка $S$.
 Схема ниже иллюстрирует обход графа и выбор маршрута. В верхней части показана цепочка «участок – проём – лестница – выход», в которой каждая связь помечена `NEXT`, а у выхода записано нулевое расстояние, от которого релаксация распространяется навстречу рёбрам. В нижней части показан участок с двумя равноценными выходами, где маршруты совпадают по длине и выбирается первый выход в списке.
 
 ```mermaid
+%%{init: {'themeVariables': {'edgeLabelBackground': '#ffffff', 'tertiaryTextColor': '#1f2328', 'lineColor': '#8c959f'}}}%%
 flowchart LR
     subgraph G1 [Обход графа – единственный маршрут]
         direction LR
@@ -228,13 +233,15 @@ flowchart LR
         SG2 -- "NEXT(2)<br/>не выбирается" --> EX2E(["&EVEX<br/>Выход 2, восточный<br/>D = 0 м"])
     end
 
-    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style DR fill:#fff8e1,stroke:#f57f17,stroke-width:1.5px
-    style ST fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style EX1 fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style EX2W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style EX2E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px
+    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style DR fill:#fff8e1,stroke:#f57f17,stroke-width:1.5px,color:#1f2328
+    style ST fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style EX1 fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style EX2W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style EX2E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px,color:#1f2328
+    style G1 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
+    style G2 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
 ```
 
 В `evac_plus.f90` построение маршрутов выполняет подпрограмма `EVP_BUILD_ROUTES`, вызываемая из `EVAC_PLUS_INITIALIZE` после разбора связей `NEXT` в `EVP_RESOLVE_NEXT`. Ключевой фрагмент (без вспомогательных проверок) приведён ниже. Релаксация идёт по всем выходам, а признак `CHANGED` останавливает проходы, когда ни одно расстояние больше не уменьшается. Если после релаксации расстояние от какого-либо участка до всех выходов осталось бесконечным, инициализация останавливается с сообщением об отсутствии маршрута.
@@ -639,6 +646,7 @@ $10^{-9}$ – слагаемое, компенсирующее погрешно�
 Схема ниже показывает закрепление сеток за процессами MPI при многопроцессорном запуске. Пожарные сетки распределены по процессам 0..N-1, сетка эвакуации закреплена за последним процессом N.
 
 ```mermaid
+%%{init: {'themeVariables': {'edgeLabelBackground': '#ffffff', 'tertiaryTextColor': '#1f2328', 'lineColor': '#8c959f'}}}%%
 flowchart TB
     subgraph FP [Пожарные процессы]
         direction LR
@@ -656,10 +664,12 @@ flowchart TB
     P1 -. "EVAC_EXCHANGE<br/>в режиме EVAC+ возврат<br/>без пересылки полей" .- PE
     PNM1 -. "MPI_ALLGATHERV и MPI_ALLREDUCE<br/>шаг интегрирования<br/>и статус останова" .- PE
 
-    style P0 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style P1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style PNM1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style PE fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style P0 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style P1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style PNM1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style PE fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style FP fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
+    style EP fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
 ```
 
 Обмен между процессами устроен следующим образом. Пересылка полей между смежными пожарными сетками соседних процессов выполняется стандартным механизмом FDS. Обмен полями пожара с процессом эвакуации отсутствует: в редакции R29z9g вызов пересылки удалён из главного цикла, поскольку передача полей опасных факторов пожара в модель эвакуации не реализована (положение 9 раздела 2). Поле скорости и давления на сетках эвакуации в каждом шаге главного цикла рассчитывает процедура `EVAC_PRESSURE_ITERATION_SCHEME`, вызываемая сразу после расчёта давления пожарных сеток. Каждый процесс обрабатывает только закреплённые за ним сетки эвакуации, выполняя `EVAC_PRESSURE_ITERATIONS` итераций процедур `NO_FLUX` и `PRESSURE_SOLVER`. Согласование шага интегрирования и статуса останова между всеми процессами, включая процесс эвакуации, выполняется коллективными операциями `MPI_ALLGATHERV` и `MPI_ALLREDUCE`, поэтому отдельный обмен пожарными полями с процессом эвакуации в главном цикле не требуется.
@@ -813,6 +823,7 @@ $\delta_{i+1}$ – ширина следующего участка пути.
 Схема ниже показывает сеть сценария B0. Каждый из трёх проходов связан параметрами `NEXT` с двумя выходами, западный выход является первым в списке и получает весь поток, восточный остаётся без людей.
 
 ```mermaid
+%%{init: {'themeVariables': {'edgeLabelBackground': '#ffffff', 'tertiaryTextColor': '#1f2328', 'lineColor': '#8c959f'}}}%%
 flowchart LR
     subgraph H1 [Проход 1]
         direction LR
@@ -832,15 +843,18 @@ flowchart LR
         SG3 -.->|"NEXT(2)<br/>не выбирается"| EX3E(["&EVEX<br/>Выход 6, восточный"])
     end
 
-    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style SG3 fill:#ffffff,stroke:#263238,stroke-width:1.5px
-    style EX1W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style EX2W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style EX3W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style EX1E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px
-    style EX2E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px
-    style EX3E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px
+    style SG1 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style SG2 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style SG3 fill:#ffffff,stroke:#263238,stroke-width:1.5px,color:#1f2328
+    style EX1W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style EX2W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style EX3W fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1f2328
+    style EX1E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px,color:#1f2328
+    style EX2E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px,color:#1f2328
+    style EX3E fill:#f4f6f8,stroke:#5c6bc0,stroke-width:1.5px,color:#1f2328
+    style H1 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
+    style H2 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
+    style H3 fill:#f6f8fa,stroke:#8c959f,stroke-width:1px,color:#1f2328
 ```
 
 Деление прохода на два полупрохода решает эту задачу, поскольку каждый полупроход становится самостоятельным участком `&EVSG` с единственным ближайшим выходом. Правило выбора выхода больше не сталкивается с равенством расстояний, поток делится между выходами на границе полупроходов пропорционально пропускным способностям, и каждая часть прохода направляется к своему выходу кратчайшим путём. Именно такая сеть использована в сценарии B и дала время эвакуации 46,30 с при равномерном распределении людей по выходам.
