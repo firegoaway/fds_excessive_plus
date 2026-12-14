@@ -415,7 +415,7 @@ IF (BND_RESID(B) < FI - 1.E-9_EB) EXIT   ! остаток меньше прое�
 
 ```fortran
 IF (IK == 2 .AND. BW < 1.6_EB) THEN
-   Q = 2.5_EB + 3.75_EB*BW      ! дверной проём шириной менее 1,6 м
+   Q = 2.5_EB + 3.75_EB*BW      ! дверной проём шириной менее 1.6 м
 ELSE
    Q = EVP_QDMAXF(IK)           ! таблица П2.8 Методики
 ENDIF
