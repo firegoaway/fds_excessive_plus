@@ -154,7 +154,7 @@ MODULE EVACPLUS
    INTEGER :: EVP_SEED = 42
     INTEGER :: EVP_NLOCAL = 8             ! n ближайших вперёд идущих для локальной плотности (8); 0 — счётная; 8 по умолчанию (решение 22)
 
-    INTEGER :: EVP_NSG = 0, EVP_NSGTOT = 0, EVP_NEX = 0, EVP_NHR = 0, EVP_NLK = 0
+    INTEGER :: EVP_NSG = 0, EVP_NSGTOT = 0, EVP_NEX = 0, EVP_NHR = 0, EVP_NLK = 0, EVP_NUSER = 0
     INTEGER :: EVP_NAGMAX = 0, EVP_NAG = 0, EVP_NALIVE = 0, EVP_NEVAC = 0, EVP_ILABEL = 0
     INTEGER :: EVP_FREE = 0
     REAL(EB) :: EVP_TLAST = -1._EB, EVP_TSTEP = 0._EB
@@ -221,7 +221,7 @@ MODULE EVACPLUS
 
     ! Сегменты (пользовательские 1..EVP_NSG; выходы EVP_NSG+1..EVP_NSGTOT)
     CHARACTER(60), ALLOCATABLE :: SG_ID(:)
-    REAL(EB), ALLOCATABLE :: SG_X1(:), SG_Y1(:), SG_X2(:), SG_Y2(:), SG_Z(:), SG_B(:), SG_LEN(:)
+    REAL(EB), ALLOCATABLE :: SG_X1(:), SG_Y1(:), SG_X2(:), SG_Y2(:), SG_Z(:), SG_Z2(:), SG_B(:), SG_LEN(:)
     INTEGER, ALLOCATABLE :: SG_KIND(:), SG_NXT(:,:), SG_LSTART(:), SG_NLINK(:), SG_NPRE(:), SG_PRE(:,:)
     INTEGER, ALLOCATABLE :: SG_NIN(:), SG_NOUT(:), SG_NPLACE(:)  ! баланс по участкам (этап 3)
     INTEGER, ALLOCATABLE :: SG_NEXIT(:)                          ! эвакуировано с участка (этап 3)
@@ -286,7 +286,7 @@ CONTAINS
 ! ---------------------------------------------------------------------------
 
 SUBROUTINE READ_EVAC_PLUS
-    INTEGER :: IOS, N, NSG, NEX, NHR, NSOURCE, NTOT, SEED, NLOCAL, RUNS
+    INTEGER :: IOS, N, NSG, NST, NRP, NEX, NHR, NSOURCE, NTOT, SEED, NLOCAL, RUNS
     REAL(EB) :: DT, SIGMA_V0, PROTOCOL_DT, RELAX_LEN, CV, PROB
     CHARACTER(30) :: MODE
     LOGICAL :: OLD_ENGINE, AUTO_GRAPH, DUMP_AUTO_GRAPH
@@ -303,6 +303,10 @@ SUBROUTINE READ_EVAC_PLUS
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVHR group requires &MISC EVAC_PLUS=.TRUE.')
       CALL EVP_SCAN_GROUP('EVSG', NSOURCE)
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVSG group requires &MISC EVAC_PLUS=.TRUE.')
+      CALL EVP_SCAN_GROUP('EVST', NSOURCE)
+      IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVST group requires &MISC EVAC_PLUS=.TRUE.')
+      CALL EVP_SCAN_GROUP('EVRP', NSOURCE)
+      IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVRP group requires &MISC EVAC_PLUS=.TRUE.')
       CALL EVP_SCAN_GROUP('EVEX', NSOURCE)
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVEX group requires &MISC EVAC_PLUS=.TRUE.')
       CALL EVP_SCAN_GROUP('EVCP', NSOURCE)
@@ -409,23 +413,27 @@ SUBROUTINE READ_EVAC_PLUS
 
    ! Подсчёт групп
    CALL EVP_SCAN_GROUP('EVSG', NSG)
+   CALL EVP_SCAN_GROUP('EVST', NST)
+   CALL EVP_SCAN_GROUP('EVRP', NRP)
    CALL EVP_SCAN_GROUP('EVEX', NEX)
    CALL EVP_SCAN_GROUP('EVHR', NHR)
-   IF (NSG < 1 .AND. .NOT. EVP_AUTOGRAPH) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG segment (or &EVPL AUTO_GRAPH=.TRUE.)')
+   EVP_NUSER = NSG + NST + NRP
+   IF (EVP_NUSER < 1 .AND. .NOT. EVP_AUTOGRAPH) &
+      CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG, &EVST or &EVRP segment (or &EVPL AUTO_GRAPH=.TRUE.)')
    IF (NEX < 1) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVEX exit')
    EVP_NHR = NHR
    ! Автопостроение графа (R29z9a): карта проходимости из воксельной геометрии
    ! сетки эвакуации и построитель evac_pathfinder; ручные &EVSG сохраняются
    EVP_NAUTO = 0
    IF (EVP_AUTOGRAPH) CALL EVP_AUTO_BUILD(NEX, NHR, EVP_NAUTO)
-   EVP_NSG = NSG + EVP_NAUTO
+   EVP_NSG = EVP_NUSER + EVP_NAUTO
    EVP_NEX = NEX
    EVP_NSGTOT = EVP_NSG + NEX
 
    ALLOCATE(SG_ID(EVP_NSGTOT))
    ALLOCATE(SG_X1(EVP_NSGTOT)); ALLOCATE(SG_Y1(EVP_NSGTOT))
    ALLOCATE(SG_X2(EVP_NSGTOT)); ALLOCATE(SG_Y2(EVP_NSGTOT))
-   ALLOCATE(SG_Z(EVP_NSGTOT)); ALLOCATE(SG_B(EVP_NSGTOT)); ALLOCATE(SG_LEN(EVP_NSGTOT))
+   ALLOCATE(SG_Z(EVP_NSGTOT)); ALLOCATE(SG_Z2(EVP_NSGTOT)); ALLOCATE(SG_B(EVP_NSGTOT)); ALLOCATE(SG_LEN(EVP_NSGTOT))
    ALLOCATE(SG_KIND(EVP_NSGTOT)); ALLOCATE(SG_NXT(EVP_NSGTOT,2))
    ALLOCATE(SG_LSTART(EVP_NSGTOT)); ALLOCATE(SG_NLINK(EVP_NSGTOT))
    ALLOCATE(SG_NPRE(EVP_NSGTOT)); ALLOCATE(SG_PRE(EVP_NSGTOT,EVP_MAXPRE))
@@ -443,6 +451,7 @@ SUBROUTINE READ_EVAC_PLUS
 
     CALL EVP_BUILD_CLASSES
     CALL EVP_READ_EVSG
+    CALL EVP_READ_EVST
     CALL EVP_READ_EVEX
     CALL EVP_READ_EVHR
     CALL EVP_READ_EVCP
@@ -463,7 +472,7 @@ SUBROUTINE READ_EVAC_PLUS
             WHERE (CLS(N)%SIG == 0._EB .AND. CLS(N)%V0 > 0._EB) CLS(N)%SIG = CV*CLS(N)%V0
          ENDDO
       ENDIF
-    IF (EVP_AUTOGRAPH) CALL EVP_AUTO_FILL(NSG, NEX, NHR)
+    IF (EVP_AUTOGRAPH) CALL EVP_AUTO_FILL(EVP_NUSER, NEX, NHR)
     CALL EVP_RESOLVE_NEXT
     REWIND(LU_INPUT)
 
@@ -521,7 +530,8 @@ SUBROUTINE EVAC_PLUS_READ_INIT
    ! Часы эвакуации (общие переменные cons.f90)
    EVAC_DT = EVAC_DT_FLOWFIELD
    EVAC_CLOCK = T_BEGIN
-   EVAC_N_QUANTITIES = 0
+   ! R29z9b: величины аватара передаются в EVA5 штатным механизмом quantities
+   EVAC_N_QUANTITIES = 4
 
    ! Признак I_EVAC по логике READ_EVAC: бит 4 – сохранять сажу, бит 3 – читать FED,
    ! бит 2 – читать EFF, бит 1 – сохранять FED, бит 0 – сохранять EFF (для EVAC+
@@ -832,6 +842,7 @@ SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
    INTEGER :: S, A, K, T, KD, NDX, LU, IOS
    REAL(EB) :: X1, X2, Y1, Y2, W, ZZ, LN
    CHARACTER(30) :: KNAME, N1T, N2T
+   CHARACTER(4) :: GNAME
    CHARACTER(80) :: FNAME
 
    IF (EVP_NAUTO <= 0) RETURN
@@ -847,6 +858,7 @@ SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
       SG_X1(S) = REAL(EVP_AG_SEG(1,A),EB); SG_Y1(S) = REAL(EVP_AG_SEG(2,A),EB)
       SG_X2(S) = REAL(EVP_AG_SEG(3,A),EB); SG_Y2(S) = REAL(EVP_AG_SEG(4,A),EB)
       SG_Z(S)  = REAL(EVP_AG_SEG(5,A),EB)
+      SG_Z2(S) = REAL(EVP_AG_SEG(5,A),EB)
       SG_B(S)  = REAL(EVP_AG_SEG(6,A),EB)
       KD = NINT(EVP_AG_SEG(7,A))
       IF (KD < 1 .OR. KD > 6) CALL SHUTDOWN('ERROR: AUTO_GRAPH: builder returned unknown path kind')
@@ -895,6 +907,25 @@ SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
    WRITE(LU,'(A)') "! Manual &EVSG segments are followed by the generated ones (ID 'AG_nnnn')."
    DO S = 1, NSG + EVP_NAUTO
       CALL EVP_KIND_NAME(SG_KIND(S), KNAME)
+      IF (SG_KIND(S) >= 3 .AND. SG_KIND(S) <= 6) THEN
+         ! лестница/пандус (R29z9b) выгружаются как &EVST/&EVRP: XB в порядке осей,
+         ! направление движения x1 -> x2 сохраняется (без сортировки)
+         IF (SG_KIND(S) <= 4) THEN
+            GNAME = 'EVST'
+         ELSE
+            GNAME = 'EVRP'
+         ENDIF
+         IF (TRIM(EVP_NEXTTXT(2,S)) == 'null') THEN
+            WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.2,A,A,A)') &
+               "&",GNAME," ID='",TRIM(SG_ID(S)),"', XB=",SG_X1(S),",",SG_X2(S),",",SG_Y1(S),",",SG_Y2(S),",",SG_Z(S),",",SG_Z2(S), &
+               ", WIDTH=",SG_B(S),", NEXT='",TRIM(EVP_NEXTTXT(1,S)),"' /"
+         ELSE
+            WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.2,A,A,A,A,A)') &
+               "&",GNAME," ID='",TRIM(SG_ID(S)),"', XB=",SG_X1(S),",",SG_X2(S),",",SG_Y1(S),",",SG_Y2(S),",",SG_Z(S),",",SG_Z2(S), &
+               ", WIDTH=",SG_B(S),", NEXT='",TRIM(EVP_NEXTTXT(1,S)),"','",TRIM(EVP_NEXTTXT(2,S)),"' /"
+         ENDIF
+         CYCLE
+      ENDIF
       X1 = MIN(SG_X1(S),SG_X2(S)); X2 = MAX(SG_X1(S),SG_X2(S))
       Y1 = MIN(SG_Y1(S),SG_Y2(S)); Y2 = MAX(SG_Y1(S),SG_Y2(S))
       IF (ABS(X2-X1) < 1.E-9_EB) X2 = X1
@@ -944,7 +975,7 @@ SUBROUTINE EVP_READ_EVSG
    REAL(EB) :: XB(6), WIDTH
    CHARACTER(60) :: ID, NEXT(2)
    CHARACTER(30) :: KIND
-   INTEGER :: IOS, N, K, J
+   INTEGER :: IOS, N
    NAMELIST /EVSG/ ID, XB, WIDTH, KIND, NEXT
 
    N = 0
@@ -958,7 +989,7 @@ SUBROUTINE EVP_READ_EVSG
       N = N + 1
       CALL CHECK_XB(XB)
       SG_ID(N) = TRIM(ID)
-      SG_X1(N) = XB(1); SG_Y1(N) = XB(3); SG_X2(N) = XB(2); SG_Y2(N) = XB(4); SG_Z(N) = XB(5)
+      SG_X1(N) = XB(1); SG_Y1(N) = XB(3); SG_X2(N) = XB(2); SG_Y2(N) = XB(4); SG_Z(N) = XB(5); SG_Z2(N) = XB(5)
       SG_B(N) = WIDTH
       SG_KIND(N) = EVP_KIND_INDEX(KIND)
       SG_LEN(N) = SQRT((SG_X2(N)-SG_X1(N))**2 + (SG_Y2(N)-SG_Y1(N))**2)
@@ -975,8 +1006,91 @@ SUBROUTINE EVP_READ_EVSG
    ENDDO EVP_SG_LOOP
 20 CONTINUE
 
-   ! уникальность ID проверяется для пользовательских участков; построенные AG_nnnn
-   ! проверяются в EVP_AUTO_FILL
+   ! уникальность ID пользовательских участков (&EVSG/&EVST/&EVRP) проверяется
+   ! в EVP_READ_EVST; построенные AG_nnnn проверяются в EVP_AUTO_FILL
+   REWIND(LU_INPUT)
+END SUBROUTINE EVP_READ_EVSG
+
+
+SUBROUTINE EVP_READ_EVST
+   ! Лестницы (&EVST) и пандусы (&EVRP), очередь 2 (R29z9b): минимальный ввод –
+   ! отрезок XB=(x1,y1,z1,x2,y2,z2), направление движения людей – от x1 к x2,
+   ! вид пути выводится из знака z2-z1 (вниз – STAIR_DOWN/RAMP_DOWN, вверх – UP).
+   REAL(EB) :: XB(6), WIDTH, DZ
+   CHARACTER(60) :: ID, NEXT(2)
+   CHARACTER(4) :: GRP
+   INTEGER :: IOS, N, BASE, IDX, NN, K, J
+   NAMELIST /EVST/ ID, XB, WIDTH, NEXT
+   NAMELIST /EVRP/ ID, XB, WIDTH, NEXT
+
+   CALL EVP_SCAN_GROUP('EVSG', BASE)   ! лестницы/пандусы нумеруются после &EVSG
+   DO NN = 1, 2
+      IF (NN == 1) THEN
+         GRP = 'EVST'
+      ELSE
+         GRP = 'EVRP'
+      ENDIF
+      N = 0
+      REWIND(LU_INPUT)
+      EVP_ST_LOOP: DO
+         CALL CHECKREAD(GRP, LU_INPUT, IOS)
+         IF (IOS == 1) EXIT EVP_ST_LOOP
+         ID = 'null'; XB = 0._EB; WIDTH = 1.2_EB; NEXT = 'null'
+         IF (NN == 1) THEN
+            READ(LU_INPUT, EVST, END=20, ERR=21, IOSTAT=IOS)
+         ELSE
+            READ(LU_INPUT, EVRP, END=20, ERR=21, IOSTAT=IOS)
+         ENDIF
+         21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with '//GRP//' line')
+         N = N + 1
+         IDX = BASE + N
+         DZ = XB(6) - XB(5)
+         IF (ABS(DZ) < 0.01_EB) THEN
+            WRITE(MESSAGE,'(A,A,A)') 'ERROR: '//GRP//' ',TRIM(ID),': zero rise; use &EVSG for horizontal segments'
+            CALL SHUTDOWN(MESSAGE)
+         ENDIF
+         IF (WIDTH < 0.7_EB) THEN
+            WRITE(MESSAGE,'(A,A,A,F6.2)') 'ERROR: '//GRP//' ',TRIM(ID),': WIDTH below 0.7 m: ',WIDTH
+            CALL SHUTDOWN(MESSAGE)
+         ENDIF
+         SG_ID(IDX) = TRIM(ID)
+         SG_X1(IDX) = XB(1); SG_Y1(IDX) = XB(3); SG_Z(IDX) = XB(5)
+         SG_X2(IDX) = XB(2); SG_Y2(IDX) = XB(4); SG_Z2(IDX) = XB(6)
+         SG_B(IDX) = WIDTH
+         SG_LEN(IDX) = SQRT((SG_X2(IDX)-SG_X1(IDX))**2 + (SG_Y2(IDX)-SG_Y1(IDX))**2)
+         IF (SG_LEN(IDX) < 0.05_EB) THEN
+            WRITE(MESSAGE,'(A,A,A,F6.2)') 'ERROR: '//GRP//' ',TRIM(ID),': near-zero plan length: ',SG_LEN(IDX)
+            CALL SHUTDOWN(MESSAGE)
+         ENDIF
+         IF (NN == 2 .AND. SG_LEN(IDX) < 8._EB*ABS(DZ)) THEN
+            ! уклон пандуса по Методике не круче 1:8 (подъём : проекция длины)
+            WRITE(MESSAGE,'(A,A,A,F6.2,A,F6.2)') 'ERROR: EVRP ',TRIM(ID),': slope steeper than 1:8, run ', &
+               SG_LEN(IDX),' < 8*rise ',8._EB*ABS(DZ)
+            CALL SHUTDOWN(MESSAGE)
+         ENDIF
+         IF (NN == 1) THEN
+            IF (DZ < 0._EB) THEN
+               SG_KIND(IDX) = 3
+            ELSE
+               SG_KIND(IDX) = 4
+            ENDIF
+         ELSE
+            IF (DZ < 0._EB) THEN
+               SG_KIND(IDX) = 5
+            ELSE
+               SG_KIND(IDX) = 6
+            ENDIF
+         ENDIF
+         EVP_NEXTTXT(1,IDX) = TRIM(NEXT(1))
+         EVP_NEXTTXT(2,IDX) = TRIM(NEXT(2))
+      ENDDO EVP_ST_LOOP
+20    CONTINUE
+      BASE = BASE + N
+   ENDDO
+   REWIND(LU_INPUT)
+
+   ! уникальность ID пользовательских участков (&EVSG/&EVST/&EVRP); построенные
+   ! AG_nnnn проверяются в EVP_AUTO_FILL
    DO K = 1, EVP_NSG - EVP_NAUTO
       DO J = K+1, EVP_NSG - EVP_NAUTO
          IF (TRIM(SG_ID(K)) == TRIM(SG_ID(J))) THEN
@@ -986,7 +1100,7 @@ SUBROUTINE EVP_READ_EVSG
       ENDDO
    ENDDO
    REWIND(LU_INPUT)
-END SUBROUTINE EVP_READ_EVSG
+END SUBROUTINE EVP_READ_EVST
 
 
 SUBROUTINE EVP_READ_EVEX
@@ -1008,7 +1122,7 @@ SUBROUTINE EVP_READ_EVEX
       CALL CHECK_XB(XB)
       SGN = EVP_NSG + N
       SG_ID(SGN) = TRIM(ID)
-      SG_X1(SGN) = XB(1); SG_Y1(SGN) = XB(3); SG_X2(SGN) = XB(2); SG_Y2(SGN) = XB(4); SG_Z(SGN) = XB(5)
+      SG_X1(SGN) = XB(1); SG_Y1(SGN) = XB(3); SG_X2(SGN) = XB(2); SG_Y2(SGN) = XB(4); SG_Z(SGN) = XB(5); SG_Z2(SGN) = XB(5)
       SG_B(SGN) = WIDTH
       SG_KIND(SGN) = EVP_KIND_EXIT
       SG_LEN(SGN) = 0._EB
@@ -2705,7 +2819,7 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
    REAL(EB), INTENT(IN) :: T
    INTEGER, INTENT(IN) :: NM
    INTEGER :: I, N, NPLIM, IZERO, K, ISG
-   REAL(EB) :: ZAG, RR
+   REAL(EB) :: ZAG, RR, XE, YE, TT
    REAL(FB), ALLOCATABLE, DIMENSION(:) :: XP, YP, ZP
    REAL(FB), ALLOCATABLE, DIMENSION(:,:) :: AP
    INTEGER, ALLOCATABLE, DIMENSION(:) :: TA
@@ -2737,7 +2851,16 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
       XP(N) = REAL(LK_X0(K) + LK_UX(K)*AG_S(I) - LK_UY(K)*AG_LAT(I), FB)
       YP(N) = REAL(LK_Y0(K) + LK_UY(K)*AG_S(I) + LK_UX(K)*AG_LAT(I), FB)
       ISG = LK_SEG(K)
-      ZAG = MIN(MAX(SG_Z(ISG), M%ZS), M%ZF)
+      IF (SG_KIND(ISG) >= 3 .AND. SG_KIND(ISG) <= 6 .AND. SG_LEN(ISG) > 0._EB) THEN
+         ! Лестницы/пандусы (R29z9b): высота интерполируется по пути вдоль участка
+         XE = LK_X0(K) + LK_UX(K)*AG_S(I) - LK_UY(K)*AG_LAT(I)
+         YE = LK_Y0(K) + LK_UY(K)*AG_S(I) + LK_UX(K)*AG_LAT(I)
+         TT = ((XE-SG_X1(ISG))*(SG_X2(ISG)-SG_X1(ISG)) + (YE-SG_Y1(ISG))*(SG_Y2(ISG)-SG_Y1(ISG))) / SG_LEN(ISG)**2
+         TT = MIN(1._EB, MAX(0._EB, TT))
+         ZAG = SG_Z(ISG) + (SG_Z2(ISG)-SG_Z(ISG))*TT
+      ELSE
+         ZAG = MIN(MAX(SG_Z(ISG), M%ZS), M%ZF)
+      ENDIF
       ZP(N) = REAL(ZAG, FB)
       ! Угол ориентации аватара: направление звена, [0,360)
       AP(N,1) = REAL(MOD(ATAN2(LK_UY(K),LK_UX(K))*180._EB/EVP_PI + 360._EB, 360._EB), FB)
@@ -2750,9 +2873,11 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
 
    WRITE(LU_PART(NM)) REAL(T, FB)
    WRITE(LU_PART(NM)) NPLIM
-   WRITE(LU_PART(NM)) (XP(I),I=1,NPLIM),(YP(I),I=1,NPLIM),(ZP(I),I=1,NPLIM), &
-        (AP(I,1),I=1,NPLIM),(AP(I,2),I=1,NPLIM),(AP(I,3),I=1,NPLIM),(AP(I,4),I=1,NPLIM)
+   ! R29z9b: порядок кадра приведён к формату читателя PRT5 в SmokeView –
+   ! координаты, теги агентов, затем EVAC_N_QUANTITIES величин аватара
+   WRITE(LU_PART(NM)) (XP(I),I=1,NPLIM),(YP(I),I=1,NPLIM),(ZP(I),I=1,NPLIM)
    WRITE(LU_PART(NM)) (TA(I),I=1,NPLIM)
+   WRITE(LU_PART(NM)) (AP(I,1),I=1,NPLIM),(AP(I,2),I=1,NPLIM),(AP(I,3),I=1,NPLIM),(AP(I,4),I=1,NPLIM)
 
    DEALLOCATE(AP); DEALLOCATE(ZP); DEALLOCATE(YP); DEALLOCATE(XP); DEALLOCATE(TA)
 END SUBROUTINE EVAC_PLUS_DUMP
