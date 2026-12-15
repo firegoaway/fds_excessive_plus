@@ -18,7 +18,9 @@
 
 Уравнения пожарной газодинамики в приближении слабой сжимаемости решаются методом крупных вихрей: поле скорости раскладывается на разрешаемую $\bar{u}_i$ и подсеточную составляющие, а разрешаемая составляющая удовлетворяет уравнениям, полученным применением пространственного фильтра шириной $\Delta$:
 
-$$\frac{\partial \bar{u}_i}{\partial t} + \frac{\partial (\bar{u}_i \bar{u}_j)}{\partial x_j} = -\frac{1}{\rho}\frac{\partial \bar{p}}{\partial x_i} + \nu \frac{\partial^2 \bar{u}_i}{\partial x_j \partial x_j} - \frac{\partial \tau_{ij}}{\partial x_j} + g_i \beta (\bar{T} - T_0), \qquad \tau_{ij} = \widetilde{u_i u_j} - \bar{u}_i \bar{u}_j,$$
+$$
+\frac{\partial \bar{u}_i}{\partial t} + \frac{\partial (\bar{u}_i \bar{u}_j)}{\partial x_j} = -\frac{1}{\rho}\frac{\partial \bar{p}}{\partial x_i} + \nu \frac{\partial^2 \bar{u}_i}{\partial x_j \partial x_j} - \frac{\partial \tau_{ij}}{\partial x_j} + g_i \beta (\bar{T} - T_0), \qquad \tau_{ij} = \widetilde{u_i u_j} - \bar{u}_i \bar{u}_j,
+$$
 
 где $\tau_{ij}$ – подсеточный тензор напряжений, замыкаемый в решателе смагоринским соотношением
 
