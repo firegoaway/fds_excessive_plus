@@ -143,3 +143,4 @@ Build/impi_intel_win_ng/git_count.txt
 Build/impi_intel_win_ng/gitout.txt
 Source/nul
 /nul
+/Source/release_post_*.md
