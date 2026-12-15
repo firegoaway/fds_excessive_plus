@@ -133,4 +133,13 @@ Manuals/
 Verification/
 Validation/
 Utilities/
-
+Source/test/R29/HANDOFF_FDSE.md
+Build/impi_intel_win/
+Build/impi_intel_win_db/
+Build/impi_intel_win_tele/
+Build/impi_intel_win_ng/_dbg/
+Build/impi_intel_win_ng/gitcount.txt
+Build/impi_intel_win_ng/git_count.txt
+Build/impi_intel_win_ng/gitout.txt
+Source/nul
+/nul
