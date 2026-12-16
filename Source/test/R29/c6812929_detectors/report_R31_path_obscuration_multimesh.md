@@ -36,6 +36,7 @@
 | 76c3f508_detectors (20 лучей в одной сетке, 730 тыс. ячеек) | серийно | devc, ctrl, devc_ctrl_log, hrr, smv и все 10 `.sf` идентичны, KILL на 23,60 с |
 | 54483d3d (1558 приборов, CTRL-цепочки) | серийно, 3 прогона | devc/hrr/devc_ctrl_log идентичны базе a6b6 (291/363/2 строки), EVAC+ evac.csv и evac_prot.csv идентичны, steps различается только временем |
 | room_fire | серийно | devc/hrr идентичны базе a6b6 |
+| 18 сценариев EVAC+ (`rerun_compare.py check`) | серийно | mismatches 0, все `_evac.csv`, `_evac_prot.csv`, `_evac.out` совпадают |
 | 31a68a22_detectors (8 сеток, 200 с) | MPI×8 | devc, hrr, ctrl, devc_ctrl_log, smv и все 88 `.sf` идентичны |
 
 ### 3.2. Кейс жалобы c6812929 (MPI×8)
