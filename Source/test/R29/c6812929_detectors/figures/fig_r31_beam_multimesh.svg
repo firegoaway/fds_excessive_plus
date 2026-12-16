@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560">
+  <defs>
+    <style>
+      .title { font: 700 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .panel-title { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mesh-title { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .mesh-sub { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #64748b; }
+      .label { font: 600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #1e293b; }
+      .desc { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .math { font: italic 600 12.5px "Cambria Math", "Times New Roman", Georgia, serif; fill: #0f172a; }
+      .badge { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    </style>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#f1f5f9"/></linearGradient>
+    <radialGradient id="smokeGrad" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#334155" stop-opacity="0.78"/><stop offset="60%" stop-color="#64748b" stop-opacity="0.45"/><stop offset="100%" stop-color="#94a3b8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="fireGrad" cx="50%" cy="70%" r="50%"><stop offset="0%" stop-color="#ef4444"/><stop offset="65%" stop-color="#f97316"/><stop offset="100%" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-3%" y="-4%" width="106%" height="110%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/></filter>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0d9488"/></marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626"/></marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="560" rx="14" fill="url(#bg)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="32" y="38" class="title">Линейные дымовые извещатели (PATH OBSCURATION) в многосеточных расчётах</text>
+  <text x="32" y="60" class="subtitle">Сравнение расчёта ослабления оптического луча при расположении очага пожара и дымового облака в соседней сетке</text>
+
+  <rect x="28" y="80" width="520" height="454" rx="12" fill="#ffffff" stroke="#fecaca" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="28" y="80" width="520" height="44" rx="12" fill="#fef2f2"/>
+  <rect x="28" y="110" width="520" height="14" fill="#fef2f2"/>
+  <line x1="28" y1="124" x2="548" y2="124" stroke="#fecaca" stroke-width="1"/>
+  <rect x="44" y="91" width="64" height="22" rx="6" fill="#dc2626"/>
+  <text x="76" y="106" text-anchor="middle" class="badge" fill="#ffffff">БЫЛО</text>
+  <text x="120" y="107" class="panel-title" fill="#991b1b">Учёт только одной сетки по середине луча</text>
+
+  <rect x="48" y="146" width="235" height="155" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="60" y="165" class="mesh-title">MESH 1 (MPI Rank 0)</text>
+  <text x="60" y="180" class="mesh-sub">Помещение с очагом пожара</text>
+  <path d="M 112 230 a 78 42 0 1 0 156 0 a 78 42 0 1 0 -156 0 Z" fill="url(#smokeGrad)"/>
+  <path d="M 148 286 Q 165 235 182 286 Z" fill="url(#fireGrad)"/>
+  <rect x="145" y="286" width="40" height="8" rx="2" fill="#7f1d1d"/>
+  <text x="200" y="288" class="badge" fill="#991b1b">Очаг и дым</text>
+
+  <rect x="293" y="146" width="235" height="155" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="305" y="165" class="mesh-title" fill="#1d4ed8">MESH 2 (MPI Rank 1)</text>
+  <text x="305" y="180" class="mesh-sub">Сетка-владелец середины луча</text>
+  <text x="410" y="274" text-anchor="middle" class="mesh-sub">Чистая зона (дыма нет)</text>
+
+  <line x1="288" y1="142" x2="288" y2="306" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="72" y1="215" x2="288" y2="215" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6,4"/>
+  <line x1="288" y1="215" x2="504" y2="215" stroke="#ef4444" stroke-width="3.5"/>
+  <circle cx="72" cy="215" r="6" fill="#0f172a"/><text x="72" y="236" text-anchor="middle" class="label">Излучатель</text>
+  <circle cx="504" cy="215" r="6" fill="#0f172a"/><text x="504" y="236" text-anchor="middle" class="label">Приёмник</text>
+  <circle cx="298" cy="215" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="365" y="204" text-anchor="middle" class="badge" fill="#1d4ed8">Середина луча (в MESH 2)</text>
+
+  <rect x="48" y="318" width="480" height="82" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="64" y="340" class="label" fill="#991b1b">Интегрирование только по MESH 2 (игнорирование MESH 1):</text>
+  <text x="64" y="362" class="math">Obscuration = 1 − exp( − ∫_MESH2 K(x) dx ) ≈ 0 %</text>
+  <text x="64" y="384" class="desc">Участок луча в задымлённой сетке MESH 1 полностью отбрасывается.</text>
+
+  <rect x="48" y="414" width="480" height="102" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="64" y="436" class="label" fill="#991b1b">Последствия в расчёте:</text>
+  <text x="64" y="458" class="desc">– Извещатель «не видит» дым в смежной сетке до его перетекания в MESH 2.</text>
+  <text x="64" y="478" class="desc">– Многократное запаздывание срабатывания (137 с вместо 25,18 с в c6812929)</text>
+  <text x="64" y="496" class="desc">  или полный отказ при удалённом очаге, риск выхода за границы массивов.</text>
+
+  <rect x="572" y="80" width="520" height="454" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="572" y="80" width="520" height="44" rx="12" fill="#ecfdf5"/>
+  <rect x="572" y="110" width="520" height="14" fill="#ecfdf5"/>
+  <line x1="572" y1="124" x2="1092" y2="124" stroke="#a7f3d0" stroke-width="1"/>
+  <rect x="588" y="91" width="70" height="22" rx="6" fill="#059669"/>
+  <text x="623" y="106" text-anchor="middle" class="badge" fill="#ffffff">СТАЛО</text>
+  <text x="670" y="107" class="panel-title" fill="#065f46">Сегментация луча по всем сеткам (алгоритм FDS 6)</text>
+
+  <rect x="592" y="146" width="235" height="155" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <text x="604" y="165" class="mesh-title" fill="#0f766e">MESH 1 (MPI Rank 0)</text>
+  <text x="604" y="180" class="mesh-sub">Сегмент 1: τ₁ = ∫_MESH1 K(x) dx</text>
+  <path d="M 656 230 a 78 42 0 1 0 156 0 a 78 42 0 1 0 -156 0 Z" fill="url(#smokeGrad)"/>
+  <path d="M 692 286 Q 709 235 726 286 Z" fill="url(#fireGrad)"/>
+  <rect x="689" y="286" width="40" height="8" rx="2" fill="#7f1d1d"/>
+  <text x="744" y="288" class="badge" fill="#0f766e">Учёт τ₁ &gt; 0</text>
+
+  <rect x="837" y="146" width="235" height="155" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <text x="849" y="165" class="mesh-title" fill="#0f766e">MESH 2 (MPI Rank 1)</text>
+  <text x="849" y="180" class="mesh-sub">Сегмент 2: τ₂ = ∫_MESH2 K(x) dx</text>
+  <text x="954" y="274" text-anchor="middle" class="badge" fill="#0f766e">Учёт τ₂ ≥ 0 и порог</text>
+
+  <line x1="832" y1="142" x2="832" y2="306" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="616" y1="215" x2="832" y2="215" stroke="#ea580c" stroke-width="3.5"/>
+  <line x1="832" y1="215" x2="1048" y2="215" stroke="#10b981" stroke-width="3.5"/>
+  <circle cx="832" cy="215" r="4.5" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <circle cx="616" cy="215" r="6" fill="#0f172a"/><text x="616" y="236" text-anchor="middle" class="label">Излучатель</text>
+  <circle cx="1048" cy="215" r="6" fill="#0f172a"/><text x="1048" y="236" text-anchor="middle" class="label">Приёмник</text>
+
+  <path d="M 730 292 Q 832 325 918 292" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arrTeal)"/>
+  <rect x="752" y="297" width="160" height="20" rx="10" fill="#ccfbf1" stroke="#5eead4" stroke-width="1"/>
+  <text x="832" y="311" text-anchor="middle" class="badge" fill="#0f766e">MPI обмен: τ = τ₁ + τ₂</text>
+
+  <rect x="592" y="324" width="480" height="76" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="608" y="344" class="label" fill="#065f46">Суммирование оптической толщи по всем сегментам луча:</text>
+  <text x="608" y="366" class="math">Obscuration = 1 − exp( − Σ τ_k ) = 1 − exp( −(τ₁ + τ₂) )</text>
+  <text x="608" y="388" class="desc">Процесс-владелец проверяет порог срабатывания и пишет DEVICE_ACT.</text>
+
+  <rect x="592" y="414" width="480" height="102" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="608" y="436" class="label" fill="#065f46">Результат внедрения:</text>
+  <text x="608" y="458" class="desc">– Ослабление луча учитывается на всём пути через произвольное число сеток.</text>
+  <text x="608" y="478" class="desc">– В сценарии c6812929 остановка на 45,18 с (FDS 6.11.1 – 33,84 с).</text>
+  <text x="608" y="496" class="desc">– Односеточные расчёты побитно идентичны R29z9b, защита границ массивов.</text>
+</svg>
