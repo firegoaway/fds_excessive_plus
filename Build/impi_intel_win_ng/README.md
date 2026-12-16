@@ -98,7 +98,7 @@ mpiexec -n 8 ../../fdse.exe <case>.fds > run_fdse_mpi.log 2>&1
 | Бинарник 27 МБ вместо 8 МБ | `/Qipo` без LTCG в ifx | Удалить все *.obj, пересобрать через make_fds5.bat |
 | Access violation в END_FDS (MPI) | STOP после MPI_FINALIZE | Использовать код с RETURN вместо STOP (main.f90:1263) |
 | make_fds5.bat зависает | Конфликт find в MSYS | Использовать LINK_MONOLITHIC.bat после ручной компиляции |
-| MPI crash при KILL | CHAIN_EXEC рассинхронизация | Обновлённый END_FDS без SHUTDOWN (коммит 1301170f37) |
+| MPI crash при KILL | CHAIN_EXEC рассинхронизация | Обновлённый END_FDS без SHUTDOWN (коммит a8b2be9248) |
 
 ---
 
