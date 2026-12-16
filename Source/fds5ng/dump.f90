@@ -3867,7 +3867,10 @@ WGT = DT/(MIN(MAX(DT,T-T_BEGIN),DT_DEVC_LINE))
 DEVICE_LOOP: DO N=1,N_DEVC
 
    DV => DEVICE(N)
-   IF (DV%MESH/=NM) CYCLE DEVICE_LOOP
+   IF (DV%MESH/=NM) THEN
+      IF (DV%N_BEAM_SEGS==0) CYCLE DEVICE_LOOP
+      IF (.NOT.ANY(DV%BEAM_SEG_MESH(1:DV%N_BEAM_SEGS)==NM)) CYCLE DEVICE_LOOP
+   ENDIF
    DRY = DV%DRY
    PY => PROPERTY(DV%PROP_INDEX)
 
@@ -4021,6 +4024,13 @@ DEVICE_LOOP: DO N=1,N_DEVC
 
    ! Update the running average and/or instantaneous device value
 
+   IF (DV%N_BEAM_SEGS>0) THEN
+      ! R31: multi-mesh beam: VALUE is this mesh's linear component only;
+      ! the MPI sum and the exponent are applied in main.f90 after the exchange
+      DV%INSTANT_VALUE = VALUE
+      DV%BEAM_COMP = DV%BEAM_COMP + VALUE
+      CYCLE DEVICE_LOOP
+   ENDIF
    DV%INSTANT_VALUE = VALUE
 
    IF (DV%LINE>0) THEN
@@ -4572,19 +4582,55 @@ SELECT CASE(IND)
       ELSE
          MASS_EXT_COEF = SPECIES(PY%SPEC_INDEX)%MASS_EXTINCTION_COEFFICIENT
       ENDIF
-      DO NN=1,DV%N_PATH
-         I = DV%I_PATH(NN)
-         J = DV%J_PATH(NN)
-         K = DV%K_PATH(NN)
-         IF (PY%SPEC_INDEX==0) THEN
-            YY_GET(:) = YY(I,J,K,:)
-            CALL GET_MASS_FRACTION(YY_GET,SOOT_INDEX,Y_MF_INT)
-        ELSE
-            Y_MF_INT = YY(I,J,K,PY%SPEC_INDEX)
+      IF (DV%N_BEAM_SEGS==0) THEN
+         ! R31: single-mesh beam - legacy integration, bit-identical to R29z9b
+         DO NN=1,DV%N_PATH
+            I = DV%I_PATH(NN)
+            J = DV%J_PATH(NN)
+            K = DV%K_PATH(NN)
+            IF (PY%SPEC_INDEX==0) THEN
+               YY_GET(:) = YY(I,J,K,:)
+               CALL GET_MASS_FRACTION(YY_GET,SOOT_INDEX,Y_MF_INT)
+            ELSE
+               Y_MF_INT = YY(I,J,K,PY%SPEC_INDEX)
+            ENDIF
+            EXT_COEF = EXT_COEF + Y_MF_INT*RHO(I,J,K)*DV%D_PATH(NN)
+         ENDDO
+         GAS_PHASE_OUTPUT =  (1._EB - EXP(-1._EB*MASS_EXT_COEF*EXT_COEF))*100._EB
+      ELSE
+         ! R31: multi-mesh beam - linear component of mesh NM; the MPI sum and the
+         ! exponent (1-EXP(-SUM))*100 are applied in main.f90 after the ALLREDUCE
+         IF (NM==DV%MESH) THEN
+            DO NN=1,DV%N_PATH
+               I = DV%I_PATH(NN)
+               J = DV%J_PATH(NN)
+               K = DV%K_PATH(NN)
+               IF (PY%SPEC_INDEX==0) THEN
+                  YY_GET(:) = YY(I,J,K,:)
+                  CALL GET_MASS_FRACTION(YY_GET,SOOT_INDEX,Y_MF_INT)
+               ELSE
+                  Y_MF_INT = YY(I,J,K,PY%SPEC_INDEX)
+               ENDIF
+               EXT_COEF = EXT_COEF + Y_MF_INT*RHO(I,J,K)*DV%D_PATH(NN)
+            ENDDO
          ENDIF
-         EXT_COEF = EXT_COEF + Y_MF_INT*RHO(I,J,K)*DV%D_PATH(NN)
-      ENDDO
-      GAS_PHASE_OUTPUT =  (1._EB - EXP(-1._EB*MASS_EXT_COEF*EXT_COEF))*100._EB
+         DO NS=1,DV%N_BEAM_SEGS
+            IF (DV%BEAM_SEG_MESH(NS)/=NM) CYCLE
+            DO NN=1,DV%BEAM_SEG_NPATH(NS)
+               I = DV%BEAM_SEG_I(NN,NS)
+               J = DV%BEAM_SEG_J(NN,NS)
+               K = DV%BEAM_SEG_K(NN,NS)
+               IF (PY%SPEC_INDEX==0) THEN
+                  YY_GET(:) = YY(I,J,K,:)
+                  CALL GET_MASS_FRACTION(YY_GET,SOOT_INDEX,Y_MF_INT)
+               ELSE
+                  Y_MF_INT = YY(I,J,K,PY%SPEC_INDEX)
+               ENDIF
+               EXT_COEF = EXT_COEF + Y_MF_INT*RHO(I,J,K)*DV%BEAM_SEG_D(NN,NS)
+            ENDDO
+         ENDDO
+         GAS_PHASE_OUTPUT = MASS_EXT_COEF*EXT_COEF
+      ENDIF
       
    CASE(156) ! SPRINKLER LINK TEMPERATURE
       I = DV%I

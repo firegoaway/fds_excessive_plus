@@ -8384,7 +8384,11 @@ SUBROUTINE READ_DEVC
 ! Just read in the DEViCes and the store the info in DEVICE()
 
 USE DEVICE_VARIABLES, ONLY: DEVICE_TYPE, DEVICE, N_DEVC, N_DEVC_TIME, N_DEVC_LINE,MAX_DEVC_LINE_POINTS
+USE GEOMETRY_FUNCTIONS, ONLY : SEARCH_OTHER_MESHES ! R31: beam segmentation across meshes
 INTEGER  :: NN,NM,MESH_NUMBER,N_DEVC_READ,IOR,TRIP_DIRECTION,VELO_INDEX,POINTS,I_POINT,IC,KK,IC_PUSH,KK_PUSH
+INTEGER  :: BEAM_NSEG,BEAM_MAXC,BEAM_NOM,BEAM_II,BEAM_I,BEAM_J,BEAM_K,BEAM_SEG
+INTEGER, ALLOCATABLE, DIMENSION(:) :: BEAM_SEGS_HIT
+REAL(EB) :: BEAM_XX,BEAM_YY,BEAM_ZZ,BEAM_DX,BEAM_DY,BEAM_DZ,BEAM_SCAN,BEAM_DIST
 REAL(EB) :: DEPTH,ORIENTATION(3),ROTATION,SETPOINT,FLOWRATE,BYPASS_FLOWRATE,DELAY,XYZ(3),CONVERSION_FACTOR
 CHARACTER(30) :: QUANTITY,PROP_ID,CTRL_ID,DEVC_ID,SURF_ID,STATISTICS,PART_ID,MATL_ID,SPEC_ID,UNITS,DUCT_ID,NODE_ID
 LOGICAL :: INITIAL_STATE,LATCH,DRY,TIME_AVERAGED,EVACUATION
@@ -8570,6 +8574,77 @@ READ_DEVC_LOOP: DO NN=1,N_DEVC_READ
 
     ENDDO POINTS_LOOP
 
+    ! R31 (port of FDS6 read.f90:15302-15361): segment a PATH OBSCURATION beam over every mesh
+    ! it crosses. Must be done here, before XB is clipped to the owning mesh below. The legacy
+    ! single-mesh trace in PROC_DEVC is kept for beams within one mesh (bit-identical); for
+    ! multi-mesh beams one segment per crossed mesh is built (FDS6-style sampling).
+    IF ((QUANTITY=='PATH OBSCURATION' .OR. QUANTITY=='path obscuration') .AND. &
+        (XB(1)/=XB(2) .OR. XB(3)/=XB(4) .OR. XB(5)/=XB(6))) THEN
+       NM = DV%MESH
+       BEAM_DIST = SQRT((XB(1)-XB(2))**2 + (XB(3)-XB(4))**2 + (XB(5)-XB(6))**2)
+       BEAM_SCAN = 0.0001_EB*BEAM_DIST
+       BEAM_DX   = (XB(2)-XB(1))*0.0001_EB
+       BEAM_DY   = (XB(4)-XB(3))*0.0001_EB
+       BEAM_DZ   = (XB(6)-XB(5))*0.0001_EB
+       ALLOCATE(BEAM_SEGS_HIT(NMESHES))
+       BEAM_SEGS_HIT = 0
+       BEAM_NSEG = 0
+       DO BEAM_II=0,10000
+          BEAM_XX = XB(1) + BEAM_II*BEAM_DX
+          BEAM_YY = XB(3) + BEAM_II*BEAM_DY
+          BEAM_ZZ = XB(5) + BEAM_II*BEAM_DZ
+          CALL SEARCH_OTHER_MESHES(BEAM_XX,BEAM_YY,BEAM_ZZ,BEAM_NOM,BEAM_I,BEAM_J,BEAM_K)
+          IF (BEAM_NOM==0 .OR. BEAM_NOM==NM) CYCLE
+          IF (BEAM_SEGS_HIT(BEAM_NOM)==0) THEN
+             BEAM_NSEG = BEAM_NSEG + 1
+             BEAM_SEGS_HIT(BEAM_NOM) = BEAM_NSEG
+          ENDIF
+       ENDDO
+       IF (BEAM_NSEG==0) THEN
+          DEALLOCATE(BEAM_SEGS_HIT)
+       ELSE
+          DV%N_BEAM_SEGS = BEAM_NSEG
+          BEAM_MAXC = 0
+          DO BEAM_NOM=1,NMESHES
+             IF (EVACUATION_ONLY(BEAM_NOM)) CYCLE
+             BEAM_MAXC = MAX(BEAM_MAXC,2*MAX(MESHES(BEAM_NOM)%IBAR,MESHES(BEAM_NOM)%JBAR,MESHES(BEAM_NOM)%KBAR))
+          ENDDO
+          ALLOCATE(DV%BEAM_SEG_MESH(BEAM_NSEG),DV%BEAM_SEG_NPATH(BEAM_NSEG))
+          ALLOCATE(DV%BEAM_SEG_I(0:BEAM_MAXC,BEAM_NSEG),DV%BEAM_SEG_J(0:BEAM_MAXC,BEAM_NSEG),DV%BEAM_SEG_K(0:BEAM_MAXC,BEAM_NSEG))
+          ALLOCATE(DV%BEAM_SEG_D(0:BEAM_MAXC,BEAM_NSEG))
+          DV%BEAM_SEG_NPATH = 0
+          DV%BEAM_SEG_I = -1
+          DV%BEAM_SEG_J = -1
+          DV%BEAM_SEG_K = -1
+          DV%BEAM_SEG_D = 0._EB
+          DO BEAM_SEG=1,BEAM_NSEG
+             DO BEAM_NOM=1,NMESHES
+                IF (BEAM_SEGS_HIT(BEAM_NOM)==BEAM_SEG) DV%BEAM_SEG_MESH(BEAM_SEG) = BEAM_NOM
+             ENDDO
+          ENDDO
+          DO BEAM_II=0,10000
+             BEAM_XX = XB(1) + BEAM_II*BEAM_DX
+             BEAM_YY = XB(3) + BEAM_II*BEAM_DY
+             BEAM_ZZ = XB(5) + BEAM_II*BEAM_DZ
+             CALL SEARCH_OTHER_MESHES(BEAM_XX,BEAM_YY,BEAM_ZZ,BEAM_NOM,BEAM_I,BEAM_J,BEAM_K)
+             IF (BEAM_NOM==0 .OR. BEAM_NOM==NM) CYCLE
+             BEAM_SEG = BEAM_SEGS_HIT(BEAM_NOM)
+             IF (DV%BEAM_SEG_NPATH(BEAM_SEG)==0) THEN
+                DV%BEAM_SEG_NPATH(BEAM_SEG) = 1
+             ELSEIF (BEAM_I/=DV%BEAM_SEG_I(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) .OR. &
+                     BEAM_J/=DV%BEAM_SEG_J(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) .OR. &
+                     BEAM_K/=DV%BEAM_SEG_K(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG)) THEN
+                DV%BEAM_SEG_NPATH(BEAM_SEG) = DV%BEAM_SEG_NPATH(BEAM_SEG) + 1
+             ENDIF
+             DV%BEAM_SEG_I(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) = BEAM_I
+             DV%BEAM_SEG_J(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) = BEAM_J
+             DV%BEAM_SEG_K(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) = BEAM_K
+             DV%BEAM_SEG_D(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) = DV%BEAM_SEG_D(DV%BEAM_SEG_NPATH(BEAM_SEG),BEAM_SEG) + BEAM_SCAN
+          ENDDO
+          DEALLOCATE(BEAM_SEGS_HIT)
+       ENDIF
+    ENDIF
+ 
    ! Coordinates for non-point devices
 
    IF (XB(1)>-1.E5_EB .OR. STATISTICS/='null') THEN
@@ -8893,7 +8968,10 @@ USE DEVICE_VARIABLES, ONLY : DEVICE_TYPE, DEVICE, N_DEVC, PROPERTY, PROPERTY_TYP
                              GAS_CELL_RAD_FLUX, GAS_CELL_RAD_DEVC_INDEX, N_GAS_CELL_RAD_DEVC
  
 INTEGER  :: N,NN,NNN,NM,QUANTITY_INDEX,MAXCELLS,I,J,K,I_DUM,IC_PUSH,KK_PUSH
+INTEGER  :: BEAM_N1,BEAM_N2,BEAM_NC
 REAL(EB) :: XX,YY,ZZ,XX1,YY1,ZZ1,DISTANCE,SCANDISTANCE,DX,DY,DZ
+INTEGER, ALLOCATABLE, DIMENSION(:) :: BEAM_TMP_I,BEAM_TMP_J,BEAM_TMP_K
+REAL(EB), ALLOCATABLE, DIMENSION(:) :: BEAM_TMP_D
 TYPE (DEVICE_TYPE),  POINTER :: DV
 TYPE (PROPERTY_TYPE),  POINTER :: PY
  
@@ -9131,6 +9209,7 @@ PROC_DEVC_LOOP: DO N=1,N_DEVC
             IF (I==DV%I_PATH(NN) .AND. J==DV%J_PATH(NN) .AND. K==DV%K_PATH(NN)) THEN
                DV%D_PATH(NN) = DV%D_PATH(NN) + SCANDISTANCE
             ELSE
+               IF (NN>=MAXCELLS) EXIT
                NN = NN + 1
                DV%I_PATH(NN) = I
                DV%J_PATH(NN) = J
@@ -9147,6 +9226,42 @@ PROC_DEVC_LOOP: DO N=1,N_DEVC
          ENDDO
          DV%N_PATH = NN
                      
+         ! R31 (port of FDS6 read.f90:15302-15361): segment the beam over every mesh it crosses.
+         ! The legacy single-mesh trace above is kept for beams within one mesh (bit-identical);
+         ! for multi-mesh beams one segment per mesh is built (owner segment = legacy arrays
+         ! truncated to in-range cells, other meshes traced FDS6-style).
+         IF (DV%N_BEAM_SEGS>0) THEN
+         ! truncate the legacy path to the cells of the owning mesh
+         BEAM_N1 = 0
+         BEAM_N2 = 0
+         DO NN=1,DV%N_PATH
+            IF (DV%I_PATH(NN)>=1 .AND. DV%I_PATH(NN)<=M%IBAR .AND. &
+                DV%J_PATH(NN)>=1 .AND. DV%J_PATH(NN)<=M%JBAR .AND. &
+                DV%K_PATH(NN)>=1 .AND. DV%K_PATH(NN)<=M%KBAR) THEN
+               IF (BEAM_N1==0) BEAM_N1 = NN
+               BEAM_N2 = NN
+            ENDIF
+         ENDDO
+         BEAM_NC = MAX(0,BEAM_N2-BEAM_N1+1)
+         IF (BEAM_N1==0) THEN
+            DV%N_PATH = 0
+         ELSEIF (BEAM_N1>1 .OR. BEAM_N2<DV%N_PATH) THEN
+            ALLOCATE(BEAM_TMP_I(BEAM_NC),BEAM_TMP_J(BEAM_NC),BEAM_TMP_K(BEAM_NC),BEAM_TMP_D(BEAM_NC))
+            BEAM_TMP_I = DV%I_PATH(BEAM_N1:BEAM_N2)
+            BEAM_TMP_J = DV%J_PATH(BEAM_N1:BEAM_N2)
+            BEAM_TMP_K = DV%K_PATH(BEAM_N1:BEAM_N2)
+            BEAM_TMP_D = DV%D_PATH(BEAM_N1:BEAM_N2)
+            DV%I_PATH(1:BEAM_NC) = BEAM_TMP_I
+            DV%J_PATH(1:BEAM_NC) = BEAM_TMP_J
+            DV%K_PATH(1:BEAM_NC) = BEAM_TMP_K
+            DV%D_PATH(1:BEAM_NC) = BEAM_TMP_D
+            DEALLOCATE(BEAM_TMP_I,BEAM_TMP_J,BEAM_TMP_K,BEAM_TMP_D)
+            DV%N_PATH = BEAM_NC
+         ENDIF
+         ENDIF
+         DV%BEAM_AVG = DV%TIME_AVERAGED .AND. OUTPUT_QUANTITY(DV%OUTPUT_INDEX)%TIME_AVERAGED
+
+
       CASE ('CONTROL')
 
          DO NN=1,N_CTRL
