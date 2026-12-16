@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680">
+  <rect width="1120" height="680" fill="#ffffff"/>
+  <defs>
+    <style>
+      .title { font: 700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #1f2328; }
+      .subtitle { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #424a53; }
+      .sec-label { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #24292f; letter-spacing: 0.6px; }
+      .card-num { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #ffffff; }
+      .card-title { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #1f2328; }
+      .card-text { font: 400 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #24292f; }
+      .math { font: italic 600 13px "Cambria Math", "Times New Roman", Georgia, serif; fill: #1f2328; }
+      .badge { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #24292f; }
+      .grid-label { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #424a53; }
+    </style>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="114%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1f2328" flood-opacity="0.06"/></filter>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#57606a"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#bc4c00"/></marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1a7f37"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0969da"/></marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1119" height="679" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+
+  <!-- Заголовок -->
+  <text x="36" y="42" class="title">Численное ядро FDS EXCESSIVE+ (приближение слабой сжимаемости, Low-Mach)</text>
+  <text x="36" y="64" class="subtitle">Расщепление шага интегрирования по физическим процессам и полулагранжев перенос с коррекцией завихренности</text>
+  <rect x="892" y="24" width="192" height="32" rx="16" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="988" y="44" text-anchor="middle" class="badge">Low-Mach, шаг tⁿ → tⁿ⁺¹</text>
+
+  <!-- 1. Проекционный метод -->
+  <rect x="28" y="84" width="1064" height="218" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <text x="48" y="110" class="sec-label">1. Проекционный метод расщепления шага по физическим процессам</text>
+
+  <!-- Слой n -->
+  <rect x="46" y="138" width="96" height="96" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="94" y="168" text-anchor="middle" class="card-title">Слой tⁿ</text>
+  <text x="94" y="190" text-anchor="middle" class="math">uⁿ, pⁿ, Tⁿ</text>
+  <text x="94" y="210" text-anchor="middle" class="math">ρⁿ, Yᵢⁿ</text>
+  <line x1="142" y1="186" x2="174" y2="186" stroke="#57606a" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Этап 1 -->
+  <rect x="180" y="128" width="248" height="116" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.5"/>
+  <rect x="194" y="140" width="58" height="20" rx="5" fill="#0969da"/>
+  <text x="223" y="154" text-anchor="middle" class="card-num">ЭТАП 1</text>
+  <text x="262" y="154" class="card-title">Шаг переноса</text>
+  <text x="194" y="178" class="card-text">Перенос массы, компонентов</text>
+  <text x="194" y="196" class="card-text">и теплосодержания с учётом</text>
+  <text x="194" y="216" class="card-text">объёмного источника тепла q'''</text>
+  <text x="194" y="234" class="math" style="fill:#0969da">→ промежуточная скорость u*</text>
+  <line x1="428" y1="186" x2="460" y2="186" stroke="#57606a" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Этап 2 -->
+  <rect x="466" y="128" width="248" height="116" rx="10" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.5"/>
+  <rect x="480" y="140" width="58" height="20" rx="5" fill="#1a7f37"/>
+  <text x="509" y="154" text-anchor="middle" class="card-num">ЭТАП 2</text>
+  <text x="548" y="154" class="card-title">Проекция давления</text>
+  <text x="480" y="178" class="card-text">Решение эллиптического</text>
+  <text x="480" y="196" class="card-text">уравнения для давления и</text>
+  <text x="480" y="216" class="card-text">коррекция поля скорости</text>
+  <text x="480" y="234" class="math" style="fill:#1a7f37">→ условие неразрывности ячеек</text>
+  <line x1="714" y1="186" x2="746" y2="186" stroke="#57606a" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Этап 3 -->
+  <rect x="752" y="128" width="248" height="116" rx="10" fill="#fff1e5" stroke="#fd8c73" stroke-width="1.5"/>
+  <rect x="766" y="140" width="58" height="20" rx="5" fill="#bc4c00"/>
+  <text x="795" y="154" text-anchor="middle" class="card-num">ЭТАП 3</text>
+  <text x="834" y="154" class="card-title">Перенос скаляров</text>
+  <text x="766" y="178" class="card-text">Полулагранжева адвекция в</text>
+  <text x="766" y="196" class="card-text">согласованном поле скорости</text>
+  <text x="766" y="216" class="card-text">и антидиффузионная коррекция</text>
+  <text x="766" y="234" class="math" style="fill:#bc4c00">→ Tⁿ⁺¹, ρⁿ⁺¹, Yᵢⁿ⁺¹</text>
+
+  <!-- Слой n+1 -->
+  <line x1="1000" y1="186" x2="1022" y2="186" stroke="#57606a" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <rect x="1028" y="138" width="48" height="96" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="1052" y="180" text-anchor="middle" class="card-title">Слой</text>
+  <text x="1052" y="202" text-anchor="middle" class="math" style="fill:#0969da;font-size:14px">tⁿ⁺¹</text>
+
+  <!-- Петля перехода к следующему шагу -->
+  <path d="M 1052 234 L 1052 276 L 94 276 L 94 238" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowSlate)"/>
+  <rect x="425" y="264" width="270" height="22" rx="11" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="560" y="279" text-anchor="middle" class="grid-label">Переход к следующему шагу интегрирования</text>
+
+  <!-- Связь с нижней панелью -->
+  <path d="M 876 244 L 876 320" fill="none" stroke="#bc4c00" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrowOrange)"/>
+
+  <!-- 2. Этап 3 подробно -->
+  <rect x="28" y="324" width="1064" height="330" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <text x="48" y="350" class="sec-label">2. Этап 3 подробно: безусловно устойчивая полулагранжева адвекция и коррекция</text>
+
+  <!-- 2а. Траектория назад во времени -->
+  <rect x="48" y="368" width="490" height="266" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="68" y="392" class="card-title">Траектория назад во времени (без ограничения КФЛ)</text>
+
+  <g transform="translate(76, 412)">
+    <rect x="0" y="0" width="360" height="165" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+    <rect x="0" y="55" width="180" height="110" fill="#ddf4ff"/>
+    <rect x="270" y="0" width="90" height="55" fill="#fff1e5"/>
+    <line x1="90" y1="0" x2="90" y2="165" stroke="#d0d7de" stroke-width="1"/>
+    <line x1="180" y1="0" x2="180" y2="165" stroke="#d0d7de" stroke-width="1"/>
+    <line x1="270" y1="0" x2="270" y2="165" stroke="#d0d7de" stroke-width="1"/>
+    <line x1="0" y1="55" x2="360" y2="55" stroke="#d0d7de" stroke-width="1"/>
+    <line x1="0" y1="110" x2="360" y2="110" stroke="#d0d7de" stroke-width="1"/>
+
+    <!-- Узлы интерполяции на слое n -->
+    <circle cx="45" cy="82.5" r="4" fill="#0969da"/>
+    <circle cx="135" cy="82.5" r="4" fill="#0969da"/>
+    <circle cx="45" cy="137.5" r="4" fill="#0969da"/>
+    <circle cx="135" cy="137.5" r="4" fill="#0969da"/>
+    <!-- Прочие узлы слоя n -->
+    <circle cx="45" cy="27.5" r="2.5" fill="#8c959f"/>
+    <circle cx="135" cy="27.5" r="2.5" fill="#8c959f"/>
+    <circle cx="225" cy="27.5" r="2.5" fill="#8c959f"/>
+    <circle cx="225" cy="82.5" r="2.5" fill="#8c959f"/>
+    <circle cx="225" cy="137.5" r="2.5" fill="#8c959f"/>
+    <circle cx="315" cy="82.5" r="2.5" fill="#8c959f"/>
+    <circle cx="315" cy="137.5" r="2.5" fill="#8c959f"/>
+
+    <!-- Интерполяция в точке выхода -->
+    <line x1="45" y1="82.5" x2="104" y2="116" stroke="#0969da" stroke-width="1" stroke-dasharray="3,2"/>
+    <line x1="135" y1="82.5" x2="104" y2="116" stroke="#0969da" stroke-width="1" stroke-dasharray="3,2"/>
+    <line x1="45" y1="137.5" x2="104" y2="116" stroke="#0969da" stroke-width="1" stroke-dasharray="3,2"/>
+    <line x1="135" y1="137.5" x2="104" y2="116" stroke="#0969da" stroke-width="1" stroke-dasharray="3,2"/>
+    <circle cx="104" cy="116" r="5" fill="#0969da" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="315" cy="27.5" r="5" fill="#bc4c00" stroke="#ffffff" stroke-width="1.5"/>
+
+    <!-- Траектория -->
+    <path d="M 315 27.5 Q 200 45 108 113" fill="none" stroke="#57606a" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrowSlate)"/>
+    <text x="276" y="18" class="math" style="fill:#bc4c00">xᵢ (tⁿ⁺¹)</text>
+    <text x="6" y="158" class="math" style="fill:#0969da">x<tspan font-size="9" dy="3">d</tspan><tspan dy="-3"> (tⁿ)</tspan></text>
+    <text x="356" y="124" text-anchor="end" class="grid-label">Путь длиннее ячейки (Co &gt; 1)</text>
+  </g>
+
+  <!-- Условные знаки -->
+  <circle cx="452" cy="428" r="4" fill="#0969da"/>
+  <text x="464" y="432" class="grid-label">узлы слоя tⁿ</text>
+  <circle cx="452" cy="450" r="5" fill="#bc4c00" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="464" y="454" class="grid-label">узел tⁿ⁺¹</text>
+  <circle cx="452" cy="472" r="5" fill="#0969da" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="464" y="476" class="grid-label">точка x<tspan font-size="8.5" dy="3">d</tspan></text>
+
+  <text x="76" y="590" class="card-text">– Траектория прослеживается на шаг Δt назад: x<tspan font-size="9.5" dy="3">d</tspan><tspan dy="-3"> = xᵢ − ∫ u dt</tspan></text>
+  <text x="76" y="608" class="card-text">– Значение φ(x<tspan font-size="9.5" dy="3">d</tspan><tspan dy="-3">, tⁿ) интерполируется по окружающим узлам сетки</tspan></text>
+  <text x="76" y="626" class="card-text">– Ограничение Куранта–Фридрихса–Леви на шаг Δt не накладывается</text>
+
+  <path d="M 538 431 L 572 431" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M 538 571 L 572 571" fill="none" stroke="#0969da" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- 2б. Коррекция завихренности -->
+  <rect x="580" y="368" width="490" height="126" rx="10" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.5"/>
+  <rect x="596" y="380" width="176" height="22" rx="5" fill="#1a7f37"/>
+  <text x="684" y="395" text-anchor="middle" class="card-num">КОМПЕНСАЦИЯ ДИФФУЗИИ</text>
+  <text x="784" y="395" class="card-title">Коррекция завихренности</text>
+  <text x="596" y="420" class="card-text">Интерполяция вдоль траектории вносит численную диффузию,</text>
+  <text x="596" y="438" class="card-text">свойственную полулагранжеву переносу. Антидиффузионная</text>
+  <text x="596" y="456" class="card-text">коррекция завихренности компенсирует её.</text>
+  <text x="596" y="476" class="math" style="fill:#1a7f37">→ восстановление мелкомасштабных вихревых структур</text>
+
+  <!-- 2в. Законы сохранения -->
+  <rect x="580" y="508" width="490" height="126" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.5"/>
+  <rect x="596" y="520" width="176" height="22" rx="5" fill="#0969da"/>
+  <text x="684" y="535" text-anchor="middle" class="card-num">ЗАКОНЫ СОХРАНЕНИЯ</text>
+  <text x="784" y="535" class="card-title">Масса и энергия на шаге</text>
+  <text x="596" y="560" class="card-text">Схема дополнена уравнениями сохранения массы</text>
+  <text x="596" y="578" class="card-text">и энергии при реальном тепловыделении, что даёт</text>
+  <text x="596" y="596" class="card-text">физически согласованные поля скорости, температуры</text>
+  <text x="596" y="616" class="card-text">и концентраций продуктов горения на каждом шаге.</text>
+</svg>
