@@ -1,16 +1,14 @@
-reg_fire_new         removed  43,  961 s: STOP: FDS completed successfully (CHID: 54483d3d)
-F_fire_single        removed  47, 1013 s: STOP: FDS completed successfully (CHID: 54483d3d)
-F_fire_single_rep    removed  47,  600 s: STOP: FDS completed successfully (CHID: 54483d3d)
-reg_room_fire_new    removed  27,  159 s: STOP: FDS completed successfully (CHID: room_fire)
+reg_fire_new         removed  43,  478 s: STOP: FDS completed successfully (CHID: 54483d3d)
+reg_room_fire_new    removed  27,   68 s: STOP: FDS completed successfully (CHID: room_fire)
 
 pure fire new vs a6b6 (numeric columns):
-  54483d3d_devc.csv            IDENTICAL (291 rows)
-  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_devc.csv            DIFFERENT (291/291 rows)
+  54483d3d_hrr.csv             DIFFERENT (363/363 rows)
   54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
   54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
 joint run 1 vs pure fire (whole files):
-  54483d3d_devc.csv            IDENTICAL (291 rows)
-  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_devc.csv            DIFFERENT (291/291 rows)
+  54483d3d_hrr.csv             DIFFERENT (363/363 rows)
   54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
   54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
 joint run 2 vs joint run 1 (whole files):
