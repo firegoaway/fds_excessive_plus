@@ -1309,7 +1309,7 @@ ENDIF
 ! Record the version in .smv file (FDS6 format)
 
 WRITE(LU_SMV,'(/A)') 'FDSVERSION' ! R29b (FDS6)
-WRITE(LU_SMV,'(A)') 'EXCESSIVE+ R29p' ! R29p: FDSVERSION как у донора (распознавание Fenix+)
+WRITE(LU_SMV,'(A)') TRIM(VERSION_STRING) ! R31a: единый источник версии (cons.f90), без хардкодов
 
 ! Indicate the "endian-ness" of the output files (write .end file but NOT to .smv)
 

@@ -109,7 +109,9 @@ CALL CPU_TIME(CPU_TIME_START) ! R29i: отсчёт CPU для _steps.csv
  
 ! Assign a compilation date (All Nodes)
 
-WRITE(VERSION_STRING,'(A)') 'EXCESSIVE+ R29p' ! R29p: идентификация решателя для Fenix+ (донор: EXCESSIVE+ R**)
+! R31a: версия задаётся в cons.f90 (макрос FDS_VERSION_PP из сборочного скрипта,
+! источник — актуальный git-тег). Хардкод здесь убран: он отставал от релизов
+! (в .out печаталось «R29p» на сборках R30/R31).
 
 IF (INDEX(mainrev,':',BACK=.TRUE.)>0) THEN
    WRITE(REVISION_DATE,'(A)',IOSTAT=IOS,ERR=5) mainrev(INDEX(mainrev,':')+1:LEN_TRIM(mainrev)-2)
@@ -118,8 +120,6 @@ IF (INDEX(mainrev,':',BACK=.TRUE.)>0) THEN
    WRITE(REVISION_DATE,'(A)') maindate
    CALL GET_REVISION_NUMBER(REVISION_NUMBER,REVISION_DATE)
    SVN_REVISION_NUMBER = REVISION_NUMBER
-   WRITE(COMPILE_DATE,'(A)',IOSTAT=IOS,ERR=10) REVISION_DATE(INDEX(REVISION_DATE,'(')+1:INDEX(REVISION_DATE,')')-1)
-   10 IF (IOS>0) COMPILE_DATE = 'null'
 ENDIF
 
 ! Set some constants
@@ -920,9 +920,20 @@ MAIN_LOOP: DO
    ! Check for dumping end of timestep outputs
 
    ! R29b (FDS6/Fenix+): чтение внешнего файла управления
+   ! R31a fix: EXTERNAL_CTRL аллоцировалась только внутри READ_EXTERNAL_FILE (ранг 0),
+   ! поэтому BCAST ниже выполнялся ТОЛЬКО на ранге 0. Ранг 0 шлёт eager-сообщения
+   ! биномиальным деревом (ранги 1,2,4,8) и не ждёт; сообщения остаются висячими и в
+   ! Intel MPI 2021.16 (OFI) коллидируют с тегом finalize-хука: "Fatal error in
+   ! internal_Finalize: Message truncated" -> ненулевой код выхода -> Fenix+ "Ошибка".
+   ! Заодно EXTERNAL-управление не действовало на сетках рангов 1..N. Теперь буфер
+   ! аллоцируется на ВСЕХ рангах и BCAST безусловен (симметричный коллектив).
    IF (READ_EXTERNAL .AND. T_MIN >= T_EXTERNAL) THEN
+      IF (.NOT.ALLOCATED(EXTERNAL_CTRL)) THEN
+         ALLOCATE(EXTERNAL_CTRL(N_CTRL))
+         EXTERNAL_CTRL(1:N_CTRL) = CONTROL(1:N_CTRL)%INITIAL_STATE
+      ENDIF
       IF (MYID==0) CALL READ_EXTERNAL_FILE(EXTERNAL_FAIL)
-      IF (ALLOCATED(EXTERNAL_CTRL)) THEN
+      IF (USE_MPI) THEN
          CALL MPI_BCAST(EXTERNAL_FAIL,1,MPI_LOGICAL,0,MPI_COMM_WORLD,IERR)
          CALL MPI_BCAST(EXTERNAL_CTRL,N_CTRL,MPI_LOGICAL,0,MPI_COMM_WORLD,IERR)
       ENDIF
@@ -1215,6 +1226,8 @@ SUBROUTINE END_FDS
 ! that caused rank desynchronization and access violation in MPI mode.
 
 CHARACTER(100) :: MESSAGE
+INTEGER :: I,IOS_CL
+LOGICAL :: LU_OPENED
 
 IF (USE_MPI) THEN
    CALL MPI_REDUCE(PROCESS_STOP_STATUS,STOP_STATUS,1,MPI_INTEGER,MPI_MAX,0,MPI_COMM_WORLD,IERR)
@@ -1257,6 +1270,16 @@ IF (MYID==0) THEN
    WRITE(LU_ERR,'(/A,A,A,A)') TRIM(MESSAGE),' (CHID: ',TRIM(CHID),')'
    WRITE(LU_OUTPUT,'(/A,A,A,A)') TRIM(MESSAGE),' (CHID: ',TRIM(CHID),')'
 ENDIF
+
+! R31a fix (P2): явно закрываем все открытые файловые юниты ДО MPI_BARRIER/MPI_FINALIZE.
+! Неявный teardown Fortran-рантайма после finalize (закрытие десятков буферизованных
+! юнитов на каждом ранге) — единственное оставшееся машинозависимое место на выходе;
+! делаем его no-op, а любые I/O-ошибки проявляются здесь, с сообщением, до finalize.
+DO I=1,999
+   IF (I==5 .OR. I==6) CYCLE
+   INQUIRE(UNIT=I,OPENED=LU_OPENED)
+   IF (LU_OPENED) CLOSE(UNIT=I,IOSTAT=IOS_CL)
+ENDDO
 
 ! Synchronize ALL ranks before MPI_FINALIZE (FDS6 pattern)
 IF (USE_MPI) THEN

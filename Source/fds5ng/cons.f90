@@ -80,10 +80,14 @@ CHARACTER(40) :: CHID,RESTART_CHID
 CHARACTER(256) :: TERRAIN_IMAGE
 
 ! Dates, version numbers, revision numbers
-
-CHARACTER(20) :: COMPILE_DATE='null',VERSION_STRING='null'
+! R31a: версия и дата сборки подставляются сборочным скриптом через INCLUDE
+! version_pp.inc (генерируется из актуального git-тега и даты сборки) — хардкодов
+! ревизии в исходниках больше нет. Файл генерируется перед компиляцией cons.f90.
+INCLUDE 'version_pp.inc'
 REAL(FB) :: VERSION_NUMBER=5.0
 INTEGER :: SVN_REVISION_NUMBER=0
+! R31a (порт FDS6): постоянная времени релаксации фонового давления соединённых зон
+REAL(EB) :: PRESSURE_RELAX_TIME=1._EB
  
 ! Global EVACuation parameters
 

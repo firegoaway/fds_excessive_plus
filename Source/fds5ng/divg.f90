@@ -893,7 +893,8 @@ SUBROUTINE DIVERGENCE_PART_2(NM)
 USE COMP_FUNCTIONS, ONLY: SECOND
 INTEGER, INTENT(IN) :: NM
 REAL(EB), POINTER, DIMENSION(:,:,:) :: DP,D_NEW,RTRM,DIV
-REAL(EB) :: RDT,TNOW,P_EQUILIBRIUM_NUM,P_EQUILIBRIUM_DEN,RF
+REAL(EB) :: RDT,TNOW,P_EQ,SUM_P_PSUM,SUM_USUM,SUM_DSUM,SUM_PSUM
+LOGICAL :: OPEN_ZONE
 REAL(EB), POINTER, DIMENSION(:) :: D_PBAR_DT_P
 INTEGER :: IW,IOR,II,JJ,KK,IIG,JJG,KKG,IC,I,J,K,IPZ,IOPZ,IOPZ2
 REAL(EB), DIMENSION(N_ZONE) :: USUM_ADD
@@ -919,44 +920,50 @@ END SELECT
 RTRM => WORK1
 
 ! Adjust volume flows (USUM) of pressure ZONEs that are connected to equalize background pressure
+!
+! R31a (порт FDS6 DIVERGENCE_PART_2, upstream firemodels/fds 3bfeaeb:1495-1544):
+! релаксация фонового давления соединённых зон к равновесию с постоянной времени
+! PRESSURE_RELAX_TIME (FDS6: 1 с) — перепад затухает dt-независимо. Прежний по-шаговый
+! RF-clamp (RF=min(PRESSURE_RELAX_FACTOR,10*ASUM/|USUM_ADD|)) при CTRL-открытии
+! leak-path двери оставлял полный перепад PBAR на гранях -> ложная сила в импульсе
+! ~ΔP·dt/(ρ·dx) -> «Numerical Instability» через 2 шага на машине жалобщика
+! (кейс 319783b9, 77,6 с); firemodels/fds#10271.
 
 USUM_ADD = 0._EB
 
 DO IPZ=1,N_ZONE
    IF (EVACUATION_ONLY(NM)) CYCLE
-   P_EQUILIBRIUM_NUM = PBAR(1,IPZ)*PSUM(IPZ,NM)
-   P_EQUILIBRIUM_DEN = PSUM(IPZ,NM)
+   SUM_P_PSUM = PBAR(1,IPZ)*PSUM(IPZ,NM)
+   OPEN_ZONE  = .FALSE.
+   SUM_USUM = USUM(IPZ,NM)
+   SUM_DSUM = DSUM(IPZ,NM)
+   SUM_PSUM = PSUM(IPZ,NM)
    DO IOPZ=N_ZONE,0,-1
       IF (IOPZ==IPZ) CYCLE
       IF (CONNECTED_ZONES(IPZ,IOPZ,NM)) THEN
          IF (IOPZ==0) THEN
-            P_EQUILIBRIUM_NUM = P_0(1)
-            P_EQUILIBRIUM_DEN = 1._EB
+            OPEN_ZONE = .TRUE.
          ELSE
-            P_EQUILIBRIUM_NUM = P_EQUILIBRIUM_NUM + PBAR(1,IOPZ)*PSUM(IOPZ,NM)
-            P_EQUILIBRIUM_DEN = P_EQUILIBRIUM_DEN + PSUM(IOPZ,NM)
+            SUM_P_PSUM = SUM_P_PSUM + PBAR(1,IOPZ)*PSUM(IOPZ,NM)
+            SUM_USUM = SUM_USUM + USUM(IOPZ,NM)
+            SUM_DSUM = SUM_DSUM + DSUM(IOPZ,NM)
+            SUM_PSUM = SUM_PSUM + PSUM(IOPZ,NM)
          ENDIF
       ENDIF
    ENDDO
-   IF (P_EQUILIBRIUM_DEN /=0._EB) USUM_ADD(IPZ) = USUM_ADD(IPZ) + RDT*PSUM(IPZ,NM)*(PBAR(1,IPZ)-P_EQUILIBRIUM_NUM/P_EQUILIBRIUM_DEN)
+   IF (OPEN_ZONE) THEN
+      P_EQ          = P_0(1)
+      USUM_ADD(IPZ) = PSUM(IPZ,NM)*(PBAR(1,IPZ)-P_EQ)/PRESSURE_RELAX_TIME + DSUM(IPZ,NM) - USUM(IPZ,NM)
+   ELSE
+      P_EQ          = SUM_P_PSUM/SUM_PSUM
+      USUM_ADD(IPZ) = PSUM(IPZ,NM)*(PBAR(1,IPZ)-P_EQ)/PRESSURE_RELAX_TIME + DSUM(IPZ,NM) - USUM(IPZ,NM) - &
+                      PSUM(IPZ,NM)*(SUM_DSUM-SUM_USUM)/SUM_PSUM
+   ENDIF
 ENDDO
 
 DO IPZ=1,N_ZONE
    IF (EVACUATION_ONLY(NM)) CYCLE
-   RF = PRESSURE_RELAX_FACTOR
-   DO IOPZ=1,N_ZONE
-      IF (IOPZ==IPZ) CYCLE
-      IF (CONNECTED_ZONES(IPZ,IOPZ,NM)) THEN
-         DO IOPZ2=N_ZONE,0,-1
-            IF (IOPZ==IOPZ2) CYCLE
-            IF (CONNECTED_ZONES(IOPZ,IOPZ2,NM)) THEN
-               IF (IOPZ2/=0) ASUM(IOPZ,IOPZ2,NM) = MAX(ASUM(IOPZ,IOPZ2,NM),ASUM(IOPZ2,IOPZ,NM))
-               IF (ASUM(IOPZ,IOPZ2,NM)>0._EB .AND. USUM_ADD(IOPZ)/=0._EB) RF=MIN(RF,10._EB*ASUM(IOPZ,IOPZ2,NM)/ABS(USUM_ADD(IOPZ)))
-            ENDIF
-         ENDDO
-      ENDIF
-   ENDDO
-   USUM(IPZ,NM) = USUM(IPZ,NM) + RF*USUM_ADD(IPZ)
+   USUM(IPZ,NM) = USUM(IPZ,NM) + USUM_ADD(IPZ)
 ENDDO
 
 ! Compute dP/dt for each pressure ZONE
