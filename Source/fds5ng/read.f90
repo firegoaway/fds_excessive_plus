@@ -9537,6 +9537,7 @@ SUBROUTINE READ_SLCF
 
 REAL(EB) :: MAXIMUM_VALUE,MINIMUM_VALUE
 REAL(EB) :: AGL_SLICE
+REAL(EB), PARAMETER :: CC_TOL=1.E-10_EB ! R31b: tolerance for CELL_CENTERED slice placement (FDS6)
 INTEGER :: N,NN,NM,MESH_NUMBER,N_SLCF_O,NITER,ITER,VELO_INDEX,I_DUM,IC_SL,KK_SL
 LOGICAL :: VECTOR,RLE,TWO_BYTE,CELL_CENTERED, FIRE_LINE, EVACUATION,LEVEL_SET_FIRE_LINE
 CHARACTER(30) :: QUANTITY,SPEC_ID,PART_ID,QUANTITY2
@@ -9752,6 +9753,30 @@ MESH_LOOP: DO NM=1,NMESHES
              CELL_CENTERED = .FALSE.
          ENDIF
          SL%CELL_CENTERED = CELL_CENTERED
+         ! R31b (FDS6 port, read.f90 READ_SLCF 15923-15935): a CELL_CENTERED slice
+         ! is placed in the cell that contains PBX/PBY/PBZ, not on the nearest cell
+         ! face. Face rounding NINT((PBZ-ZS)*RDZETA) puts a slice given at a cell
+         ! centre one cell lower whenever (PBZ-ZS)/DZ falls below n+0.5 by rounding
+         ! (10210f50: PBZ=2.81785714285714, DZ=0.502381 -> 7.49999999999999 -> K=7,
+         ! centre 2.3155 m, instead of K=8, centre 2.8179 m): the smoke-detector slice
+         ! left the detector level and the Fenix+ external controller never fired.
+         IF (SL%CELL_CENTERED .AND. .NOT.SL%TERRAIN_SLICE) THEN
+            DO I=1,IBAR
+               IF (ABS(XB(1)-XC(I)) < 0.5_EB*DX(I)+CC_TOL) SL%I1 = I
+               IF (ABS(XB(2)-XC(I)) < 0.5_EB*DX(I)+CC_TOL) SL%I2 = I
+            ENDDO
+            DO J=1,JBAR
+               IF (ABS(XB(3)-YC(J)) < 0.5_EB*DY(J)+CC_TOL) SL%J1 = J
+               IF (ABS(XB(4)-YC(J)) < 0.5_EB*DY(J)+CC_TOL) SL%J2 = J
+            ENDDO
+            DO K=1,KBAR
+               IF (ABS(XB(5)-ZC(K)) < 0.5_EB*DZ(K)+CC_TOL) SL%K1 = K
+               IF (ABS(XB(6)-ZC(K)) < 0.5_EB*DZ(K)+CC_TOL) SL%K2 = K
+            ENDDO
+            IF (SL%I1<SL%I2) SL%I1 = SL%I1-1
+            IF (SL%J1<SL%J2) SL%J1 = SL%J1-1
+            IF (SL%K1<SL%K2) SL%K1 = SL%K1-1
+         ENDIF
          
       ENDDO VECTORLOOP
   
