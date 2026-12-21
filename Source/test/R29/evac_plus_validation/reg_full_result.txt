@@ -1,5 +1,5 @@
-reg_fire_new         removed  43,  379 s: STOP: FDS completed successfully (CHID: 54483d3d)
-reg_room_fire_new    removed  27,   67 s: STOP: FDS completed successfully (CHID: room_fire)
+reg_fire_new         removed  43,  343 s: STOP: FDS completed successfully (CHID: 54483d3d)
+reg_room_fire_new    removed  27,   60 s: STOP: FDS completed successfully (CHID: room_fire)
 
 pure fire new vs a6b6 (numeric columns):
   54483d3d_devc.csv            DIFFERENT (291/291 rows)

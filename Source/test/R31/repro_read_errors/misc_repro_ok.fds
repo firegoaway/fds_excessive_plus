@@ -1,0 +1,6 @@
+&HEAD CHID='misc_repro_ok', TITLE='Tester MISC line minus SIMULATION_MODE - expect clean run' /
+&MISC VISIBILITY_FACTOR=2.38 MAX_LEAK_PATHS=1 BNDF_DEFAULT=.False.
+EXTERNAL_FILENAME='misc_repro_ok_control.csv' MINIMUM_ZONE_VOLUME=1 /
+&MESH IJK=20,20,8 XB=0,10,0,10,0,4 /
+&TIME T_END=0.5 /
+&TAIL /
