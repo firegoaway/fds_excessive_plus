@@ -1382,6 +1382,7 @@ CHARACTER(30) :: RAMP_GX,RAMP_GY,RAMP_GZ
 LOGICAL :: PRESSURE_CORRECTION=.FALSE.
 INTEGER :: MAX_LEAK_PATHS=0             ! R29b: читается и игнорируется (FDS6)
 REAL(EB) :: MINIMUM_ZONE_VOLUME=1._EB   ! R29b: читается и игнорируется (FDS6)
+CHARACTER(30) :: SIMULATION_MODE='null'    ! R31d: читается и игнорируется (FDS6)
 NAMELIST /MISC/ PR,SC,TMPA,GVEC,PRESSURE_RELAX_FACTOR,PRESSURE_RELAX_TIME,RELAXATION_FACTOR,FYI, &
                 CSMAG,RAMP_GX,RAMP_GY,RAMP_GZ,BAROCLINIC,DT_TARGET,CFL_TARGET, & ! R29d: +DT_TARGET,CFL_TARGET (R28x)
                 LAPSE_RATE,ISOTHERMAL, &
@@ -1415,7 +1416,8 @@ NAMELIST /MISC/ PR,SC,TMPA,GVEC,PRESSURE_RELAX_FACTOR,PRESSURE_RELAX_TIME,RELAXA
                 VEG_LEVEL_SET,CP_FTMP,HRRPUV_MAX_SMV,EXTINCTION2,TERRAIN_IMAGE,NEW_EVAP, &
                 SCALAR_ENERGY_TOLERANCE,TKE_TOLERANCE,MEAN_FORCING,RFAC_FORCING,USE_MAX_FILTER_WIDTH, &
                 VISIBILITY_FACTOR,MAXIMUM_VISIBILITY,MAX_LEAK_PATHS,MINIMUM_ZONE_VOLUME,EXTERNAL_FILENAME,CCC_DEFAULT, & ! R29b: члены FDS6/&MISC
-                NEW_PARTICLE_METHOD,WFDS,PATCH_VELOCITY,OVERWRITE,UVW_FILE
+                NEW_PARTICLE_METHOD,WFDS,PATCH_VELOCITY,OVERWRITE,UVW_FILE, & ! R31d: +SIMULATION_MODE (FDS6)
+                SIMULATION_MODE
  
 ! Physical constants
  
@@ -1542,6 +1544,10 @@ ENDDO MISC_LOOP
 ! R29b (FDS6): видимость по умолчанию, если не задана ни в &MISC, ни позже в &REAC
 IF (VISIBILITY_FACTOR  < 0._EB) VISIBILITY_FACTOR  = 3._EB
 IF (MAXIMUM_VISIBILITY < 0._EB) MAXIMUM_VISIBILITY = 30._EB
+
+! R31d: SIMULATION_MODE - член FDS6, читается толерантно и игнорируется (физика FDS5 не меняется)
+IF (SIMULATION_MODE/='null' .AND. MYID==0) WRITE(LU_ERR,'(A,A,A)') ' WARNING: SIMULATION_MODE=',TRIM(SIMULATION_MODE), &
+   ' is an FDS 6 member; FDS E+ ignores it and keeps its own turbulence settings (R31d)'
 
 ! FDS 6.0 defaults (also see READ_REAC)
 
@@ -7478,13 +7484,13 @@ USE DEVICE_VARIABLES, ONLY : DEVICE, N_DEVC
 USE CONTROL_VARIABLES, ONLY : CONTROL, N_CTRL
 USE MATH_FUNCTIONS, ONLY: GET_RAMP_INDEX
 
-INTEGER :: N,NN,NM,NNN,NVO,IOR,I1,I2,J1,J2,K1,K2,RGB(3),N_EDDY
+INTEGER :: N,NN,NM,NNN,NVO,IOR,I1,I2,J1,J2,K1,K2,RGB(3),N_EDDY,NO
 REAL(EB) :: SPREAD_RATE,TRANSPARENCY,XYZ(3),TMP_EXTERIOR,MASS_FRACTION(MAX_SPECIES),DYNAMIC_PRESSURE, &
             MEAN_VELOCITY,RELAXATION_FACTOR,REYNOLDS_STRESS(3,3)=0._EB,L_EDDY,VEL_RMS
 CHARACTER(30) :: ID,DEVC_ID,CTRL_ID,SURF_ID,PRESSURE_RAMP
 CHARACTER(60) :: MESH_ID
 CHARACTER(25) :: COLOR
-LOGICAL :: REJECT_VENT,EVACUATION,OUTLINE
+LOGICAL :: REJECT_VENT,EVACUATION,OUTLINE,THIN_OBST
 NAMELIST /VENT/ XB,ID,IOR,MB,PBX,PBY,PBZ,SURF_ID,FYI,RGB,TRANSPARENCY,COLOR, &
                 TEXTURE_ORIGIN,OUTLINE,DEVC_ID,CTRL_ID, &
                 XYZ,EVACUATION,MESH_ID,SPREAD_RATE,TMP_EXTERIOR,MASS_FRACTION,DYNAMIC_PRESSURE,PRESSURE_RAMP, &
@@ -7722,6 +7728,7 @@ MESH_LOOP_1: DO NM=1,NMESHES
       IF (VT%IBC==PERIODIC_SURF_INDEX) VT%BOUNDARY_TYPE = PERIODIC_BOUNDARY
       IF (VT%IBC==HVAC_SURF_INDEX)     VT%BOUNDARY_TYPE = HVAC_BOUNDARY
       VT%IOR = IOR
+      VT%IOR_INPUT = IOR   ! R31d: IOR из файла (путь приёмки тонких OBST как в FDS6)
       VT%ORDINAL = NN
  
       ! Activate and Deactivate logic
@@ -7889,8 +7896,16 @@ MESH_LOOP_2: DO NM=1,NMESHES
                VT%BOUNDARY_TYPE = SOLID_BOUNDARY
                IF (.NOT.SOLID(CELL_INDEX(I2+1,J2,K2)) .AND. .NOT.SOLID(CELL_INDEX(I2,J2,K2)) .AND. &
                    OBST_INDEX_C(CELL_INDEX(I2+1,J2,K2))==0 .AND. OBST_INDEX_C(CELL_INDEX(I2,J2,K2))==0) THEN
-                  WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
-                  CALL SHUTDOWN(MESSAGE)
+                  THIN_OBST = .FALSE.   ! R31d: путь приёмки FDS6 - VENT на тонкой OBST
+                  IF (ABS(VT%IOR_INPUT)==1 .AND. I1==I2) THEN
+                     DO NO=1,N_OBST
+                        IF (OBSTRUCTION(NO)%I1==I1) THIN_OBST = .TRUE.
+                     ENDDO
+                  ENDIF
+                  IF (.NOT.THIN_OBST) THEN
+                     WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
+                     CALL SHUTDOWN(MESSAGE)
+                  ENDIF
                ENDIF
             ENDIF
          CASE(2)
@@ -7902,8 +7917,16 @@ MESH_LOOP_2: DO NM=1,NMESHES
                VT%BOUNDARY_TYPE = SOLID_BOUNDARY
                IF (.NOT.SOLID(CELL_INDEX(I2,J2+1,K2)) .AND. .NOT.SOLID(CELL_INDEX(I2,J2,K2)) .AND. &
                    OBST_INDEX_C(CELL_INDEX(I2,J2+1,K2))==0 .AND. OBST_INDEX_C(CELL_INDEX(I2,J2,K2))==0) THEN
-                  WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
-                  CALL SHUTDOWN(MESSAGE)
+                  THIN_OBST = .FALSE.   ! R31d: путь приёмки FDS6 - VENT на тонкой OBST
+                  IF (ABS(VT%IOR_INPUT)==2 .AND. J1==J2) THEN
+                     DO NO=1,N_OBST
+                        IF (OBSTRUCTION(NO)%J1==J1) THIN_OBST = .TRUE.
+                     ENDDO
+                  ENDIF
+                  IF (.NOT.THIN_OBST) THEN
+                     WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
+                     CALL SHUTDOWN(MESSAGE)
+                  ENDIF
                ENDIF
             ENDIF
          CASE(3)
@@ -7915,8 +7938,17 @@ MESH_LOOP_2: DO NM=1,NMESHES
                VT%BOUNDARY_TYPE = SOLID_BOUNDARY
                IF (.NOT.SOLID(CELL_INDEX(I2,J2,K2+1)) .AND. .NOT.SOLID(CELL_INDEX(I2,J2,K2)) .AND. &
                    OBST_INDEX_C(CELL_INDEX(I2,J2,K2+1))==0 .AND. OBST_INDEX_C(CELL_INDEX(I2,J2,K2))==0) THEN
-                  WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
-                  CALL SHUTDOWN(MESSAGE)
+                  ! R31d: путь приёмки FDS6 (OBST_LOOP в read.f90 FDS6) - VENT на тонкой OBST, лежащей в его плоскости
+                  THIN_OBST = .FALSE.
+                  IF (ABS(VT%IOR_INPUT)==3 .AND. K1==K2) THEN
+                     DO NO=1,N_OBST
+                        IF (OBSTRUCTION(NO)%K1==K1) THIN_OBST = .TRUE.
+                     ENDDO
+                  ENDIF
+                  IF (.NOT.THIN_OBST) THEN
+                     WRITE(MESSAGE,'(A,I3,A)')  'ERROR: VENT ',VT%ORDINAL, ' must be attached to a solid obstruction'
+                     CALL SHUTDOWN(MESSAGE)
+                  ENDIF
                ENDIF
             ENDIF
       END SELECT
