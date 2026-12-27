@@ -113,12 +113,17 @@ MODULE EVACPLUS
    INTEGER(C_INT), ALLOCATABLE, TARGET :: EVP_AG_N1(:), EVP_AG_N2(:), EVP_AG_SRC(:)
    CHARACTER(60), ALLOCATABLE :: EVP_AG_SRCID(:)
 
-   INTEGER, PARAMETER :: EVP_NCLASS = 16    ! 1..7 = М0-1..М0-7; 8=М1; 9=М2; 10=М3; 11=М4;
+   INTEGER, PARAMETER :: EVP_NCLASS = 18    ! 1..7 = М0-1..М0-7; 8=М1; 9=М2; 10=М3; 11=М4;
                                             ! 12=M1D; 13=M1C; 14=M1G; 15=M1B; 16=M2S (подкатегории П2.7)
+                                            ! 17=STAFF (персонал без носилок), 18=STRETCHER (пара с носилками), R32
+   INTEGER, PARAMETER :: EVP_NCLASS_H = 16  ! классы людей; случайная составляющая Cv к 17/18 не применяется
    INTEGER, PARAMETER :: EVP_NCLASS_MAX = 32 ! ёмкость таблицы классов (встроенные + пользовательские)
    INTEGER :: EVP_NCLSUSED = 0              ! число определённых классов (>= EVP_NCLASS после BUILD)
    INTEGER, PARAMETER :: EVP_NKIND = 6      ! 1 горизонт; 2 проём; 3 лестн. вниз; 4 лестн. вверх; 5 пандус вниз; 6 пандус вверх
    INTEGER, PARAMETER :: EVP_KIND_EXIT = 7  ! внутренний тип сегмента-выхода
+   INTEGER, PARAMETER :: EVP_KIND_ESCD = 8  ! эскалатор вниз (&EVES, R32)
+   INTEGER, PARAMETER :: EVP_KIND_ESCU = 9  ! эскалатор вверх
+   INTEGER, PARAMETER :: EVP_NKIND_ALL = 9  ! размер таблиц предельных интенсивностей
    INTEGER, PARAMETER :: EVP_MAXPRE = 16    ! максимум предшественников у сегмента
     REAL(EB), PARAMETER :: EVP_PI = 4._EB*ATAN(1._EB)
     REAL(EB), PARAMETER :: EVP_DMAX_M2 = 0.9_EB   ! максимальная плотность потока, м2/м2
@@ -143,8 +148,8 @@ MODULE EVACPLUS
    TYPE(EVP_CLASS_TYPE) :: CLS(EVP_NCLASS_MAX)
 
    ! Таблица П2.8: предельные интенсивности, м/мин (для проёма q_Dmax зависит от ширины)
-   REAL(EB) :: EVP_QMAX(EVP_NKIND) = (/16.5_EB,19.6_EB,16.0_EB,11.0_EB,16.0_EB,11.0_EB/)
-   REAL(EB) :: EVP_QDMAXF(EVP_NKIND) = (/13.5_EB,8.5_EB,7.2_EB,9.9_EB,7.2_EB,9.9_EB/)
+   REAL(EB) :: EVP_QMAX(EVP_NKIND_ALL) = (/16.5_EB,19.6_EB,16.0_EB,11.0_EB,16.0_EB,11.0_EB,0._EB,0._EB,0._EB/)
+   REAL(EB) :: EVP_QDMAXF(EVP_NKIND_ALL) = (/13.5_EB,8.5_EB,7.2_EB,9.9_EB,7.2_EB,9.9_EB,0._EB,0._EB,0._EB/)
 
     ! Состояние модуля
     LOGICAL :: EVP_ON = .FALSE., EVP_READY = .FALSE., EVP_DUMPS_OPEN = .FALSE.
@@ -213,7 +218,7 @@ MODULE EVACPLUS
 
     ! Контроль баланса (разд. 9 модели): накопленная площадь проекций на звене,
     ! максимум расхождения плотностей, флаг ресинхронизации скорости
-    REAL(EB), ALLOCATABLE :: LK_FA(:)
+    REAL(EB), ALLOCATABLE :: LK_FA(:), EVP_RFA(:)
     REAL(EB), ALLOCATABLE :: LK_DERR(:)
     LOGICAL, ALLOCATABLE :: LK_SYNC(:)
     REAL(EB), ALLOCATABLE :: LK_SV(:), LK_SFV(:)  ! рабочие суммы скоростей фазы 6
@@ -275,9 +280,48 @@ MODULE EVACPLUS
    REAL(EB), ALLOCATABLE :: EVP_DEXIT(:,:)
    INTEGER, ALLOCATABLE :: EVP_NH(:,:)
 
+      ! R32: модуль спасения немобильных людей на носилках (SPEC_EVAC_PLUS_RESCUE.md)
+      INTEGER, PARAMETER :: EVP_IC_STAFF = 17, EVP_IC_STRETCHER = 18
+      INTEGER, PARAMETER :: EVP_RS_IDLE = 0, EVP_RS_GO = 1, EVP_RS_LOAD = 2, EVP_RS_UNLOAD = 3, EVP_RS_CARRY = 4
+      INTEGER, PARAMETER :: EVP_NDK = 9          ! счётчики длин по видам пути (1-6, 8/9 эскалатор)
+      INTEGER, PARAMETER :: EVP_NFLOOR = 40     ! предел этажей для лимита рейсов
+      INTEGER :: EVP_TRIPLIM(EVP_NFLOOR) = 1    ! таблица П2.10 (индекс — этаж)
+      LOGICAL :: EVP_RESCUE = .FALSE., EVP_RTRIP = .TRUE.
+      INTEGER :: EVP_RORDER = 0                  ! 0 — NEAREST, 1 — RANDOM (приоритет по перестановке)
+      REAL(EB) :: EVP_RTLOAD = 0.15_EB           ! укладывание/перекладывание, мин
+      REAL(EB) :: EVP_RFLOORH = 3.0_EB           ! высота этажа для вывода FLOOR, м
+      REAL(EB), PARAMETER :: EVP_ESC_STEP = 0.4_EB ! глубина ступени эскалатора, м
+      REAL(EB), PARAMETER :: EVP_STR_W = 0.55_EB, EVP_STR_L = 1.9_EB ! носилки (П2.5: 1,05 м2)
+      ! Эскалаторы
+      REAL(EB), ALLOCATABLE :: SG_VBELT(:), SG_WFRAC(:), SG_OCC(:)
+      INTEGER, ALLOCATABLE :: SG_EDIR(:)        ! +1 полотно по ходу участка, -1 против
+      ! Немобильные люди
+      INTEGER :: EVP_NIMM = 0, EVP_NDELIV = 0, EVP_NASSIGN = 0
+      CHARACTER(60), ALLOCATABLE :: IMM_ID(:), IMM_EXID(:)
+      INTEGER, ALLOCATABLE :: IMM_FLOOR(:), IMM_IX(:), IMM_AGT(:), IMM_PAIR(:), IMM_PRT(:), IMM_NG(:), IMM_GRP(:), IMM_IC(:)
+      INTEGER, ALLOCATABLE :: IMM_EXIT(:), IMM_NDOOR(:)
+      REAL(EB), ALLOCATABLE :: IMM_X1(:), IMM_X2(:), IMM_Y1(:), IMM_Y2(:)
+      REAL(EB), ALLOCATABLE :: IMM_T0(:), IMM_TARR(:), IMM_TLOAD(:), IMM_TDEL(:), IMM_TEXIT(:)
+      REAL(EB), ALLOCATABLE :: IMM_CAD(:,:)     ! длины переноски по видам пути (9, немобильная)
+      ! Пары персонала
+      INTEGER :: EVP_NPAIR = 0
+      CHARACTER(60), ALLOCATABLE :: PR_ID(:)
+      INTEGER, ALLOCATABLE :: PR_AGT(:), PR_NPATH(:), PR_IPATH(:), PR_NTRIP(:), PR_NG(:), PR_GRP(:), PR_IC(:), PR_GODOOR(:)
+      INTEGER, ALLOCATABLE :: PR_TRIPS(:,:)
+      REAL(EB), ALLOCATABLE :: PR_TREADY(:), PR_X1(:), PR_X2(:), PR_Y1(:), PR_Y2(:)
+      INTEGER, ALLOCATABLE :: PR_PATH(:,:)      ! список узлов маршрута (2*NSGTOT+1, пара)
+      REAL(EB), ALLOCATABLE :: PR_GOD(:,:)      ! длины пути за немобильной по видам (9, пара)
+      INTEGER, ALLOCATABLE :: AG_ROLE(:), AG_RST(:), AG_TRG(:), AG_WALK(:), AG_IMM(:)
+      REAL(EB), ALLOCATABLE :: AG_TBUD(:), AG_TEV(:)
+      ! Сводка
+      REAL(EB) :: EVP_RSPRUN = -1._EB, EVP_RSP1 = -1._EB   ! t_рсп текущего прогона и прогона 1, с
+      REAL(EB), ALLOCATABLE :: EVP_TSAMPR(:)
+      REAL(EB) :: EVP_RSQ = -1._EB, EVP_RSMIN = 0._EB, EVP_RSMAX = 0._EB, EVP_RSMEAN = 0._EB
+      INTEGER :: EVP_RSND = 0
+      INTEGER :: LU_EVPRSC = 0, LU_EVPSTF = 0, LU_EVPRD = 0
        CHARACTER(255) :: MESSAGE
-        INTEGER, PARAMETER :: EVP_REVNUM = 297
-        CHARACTER(255), PARAMETER :: EVP_REVDATE = '(24.09.2026)'
+        INTEGER, PARAMETER :: EVP_REVNUM = 298
+        CHARACTER(255), PARAMETER :: EVP_REVDATE = '(27.12.2026)'
 
 CONTAINS
 
@@ -290,10 +334,15 @@ SUBROUTINE READ_EVAC_PLUS
     REAL(EB) :: DT, SIGMA_V0, PROTOCOL_DT, RELAX_LEN, CV, PROB
     CHARACTER(30) :: MODE
     LOGICAL :: OLD_ENGINE, AUTO_GRAPH, DUMP_AUTO_GRAPH
+    LOGICAL :: RESCUE, RESCUE_TRIP_LIMIT
+    CHARACTER(30) :: RESCUE_ORDER
+    REAL(EB) :: RESCUE_T_LOAD, RESCUE_FLOOR_H
+    INTEGER :: NES, NIM, NPR
     REAL(EB) :: MIN_HEADROOM, MAX_STEP_HEIGHT
     REAL(EB) :: AUTO_GRAPH_DX
     NAMELIST /EVPL/ DT, MODE, SEED, SIGMA_V0, NLOCAL, PROTOCOL_DT, RELAX_LEN, RUNS, PROB, &
-                     AUTO_GRAPH, MIN_HEADROOM, MAX_STEP_HEIGHT, DUMP_AUTO_GRAPH, AUTO_GRAPH_DX
+                     AUTO_GRAPH, MIN_HEADROOM, MAX_STEP_HEIGHT, DUMP_AUTO_GRAPH, AUTO_GRAPH_DX, &
+                     RESCUE, RESCUE_ORDER, RESCUE_TRIP_LIMIT, RESCUE_T_LOAD, RESCUE_FLOOR_H
 
    IF (.NOT. EVAC_PLUS) THEN
       ! Группы EVAC+ без включения — явная диагностика (молчаливый пропуск недопустим)
@@ -311,6 +360,12 @@ SUBROUTINE READ_EVAC_PLUS
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVEX group requires &MISC EVAC_PLUS=.TRUE.')
       CALL EVP_SCAN_GROUP('EVCP', NSOURCE)
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVCP group requires &MISC EVAC_PLUS=.TRUE.')
+      CALL EVP_SCAN_GROUP('EVIM', NSOURCE)
+      IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVIM group requires &MISC EVAC_PLUS=.TRUE.')
+      CALL EVP_SCAN_GROUP('EVPS', NSOURCE)
+      IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVPS group requires &MISC EVAC_PLUS=.TRUE.')
+      CALL EVP_SCAN_GROUP('EVES', NSOURCE)
+      IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVES group requires &MISC EVAC_PLUS=.TRUE.')
       RETURN
    ENDIF
 
@@ -351,6 +406,11 @@ SUBROUTINE READ_EVAC_PLUS
       MAX_STEP_HEIGHT = 0.25_EB
       DUMP_AUTO_GRAPH = .FALSE.  ! выгрузка построенного графа в CHID_evac_auto.fds
       AUTO_GRAPH_DX = 0._EB     ! шаг сетки построителя графа; 0 — шаг сетки эвакуации
+      RESCUE = .FALSE.
+      RESCUE_ORDER = 'NEAREST'
+      RESCUE_TRIP_LIMIT = .TRUE.
+      RESCUE_T_LOAD = 0.15_EB
+      RESCUE_FLOOR_H = 3.0_EB
    REWIND(LU_INPUT)
    CALL CHECKREAD('EVPL', LU_INPUT, IOS)
    IF (IOS == 0) THEN
@@ -375,6 +435,18 @@ SUBROUTINE READ_EVAC_PLUS
     EVP_MINHEAD = MIN_HEADROOM
     EVP_MAXSTEP = MAX_STEP_HEIGHT
     EVP_AG_DX = AUTO_GRAPH_DX
+   IF (TRIM(RESCUE_ORDER) /= 'NEAREST' .AND. TRIM(RESCUE_ORDER) /= 'RANDOM') &
+      CALL SHUTDOWN('ERROR: EVPL RESCUE_ORDER must be NEAREST or RANDOM')
+   IF (RESCUE_T_LOAD < 0._EB .OR. RESCUE_T_LOAD > 60._EB) CALL SHUTDOWN('ERROR: EVPL RESCUE_T_LOAD must be within [0,60] min')
+   IF (RESCUE_FLOOR_H <= 0._EB .OR. RESCUE_FLOOR_H > 20._EB) CALL SHUTDOWN('ERROR: EVPL RESCUE_FLOOR_H must be within (0,20] m')
+   EVP_RESCUE = RESCUE
+   EVP_RTRIP = RESCUE_TRIP_LIMIT
+   EVP_RTLOAD = RESCUE_T_LOAD
+   EVP_RFLOORH = RESCUE_FLOOR_H
+   IF (TRIM(RESCUE_ORDER) == 'RANDOM') EVP_RORDER = 1
+   ! Таблица П2.10: этаж 1..15 -> 20,11,8,5,5,3,3,2,2,2,2,2,1,1,1; выше 15 — 1
+   EVP_TRIPLIM = 1
+   EVP_TRIPLIM(1:15) = (/ 20, 11, 8, 5, 5, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1 /)
    EVP_SEED = SEED
    EVP_SIGMA_V0 = SIGMA_V0
    EVP_NLOCAL = NLOCAL
@@ -403,7 +475,8 @@ SUBROUTINE READ_EVAC_PLUS
         CALL SHUTDOWN('ERROR: EVPL RUNS>1 requires MODE=WANDER (single deterministic run is not subject to quantile estimate)')
      EVP_RUNS = RUNS
      EVP_PROB = PROB
-     ALLOCATE(EVP_TSAMP(EVP_RUNS)); ALLOCATE(EVP_TSORT(EVP_RUNS))
+   ALLOCATE(EVP_TSAMP(EVP_RUNS)); ALLOCATE(EVP_TSORT(EVP_RUNS))
+   ALLOCATE(EVP_TSAMPR(EVP_RUNS)); EVP_TSAMPR = -1._EB
      EVP_TSAMP = -1._EB
     EVP_DT = DT
    ! Часы эвакуации: единый постоянный шаг; предфаза старого движка отключена
@@ -417,11 +490,23 @@ SUBROUTINE READ_EVAC_PLUS
    CALL EVP_SCAN_GROUP('EVRP', NRP)
    CALL EVP_SCAN_GROUP('EVEX', NEX)
    CALL EVP_SCAN_GROUP('EVHR', NHR)
-   EVP_NUSER = NSG + NST + NRP
+   CALL EVP_SCAN_GROUP('EVES', NES)
+   CALL EVP_SCAN_GROUP('EVIM', NIM)
+   CALL EVP_SCAN_GROUP('EVPS', NPR)
+   EVP_NUSER = NSG + NST + NRP + NES
    IF (EVP_NUSER < 1 .AND. .NOT. EVP_AUTOGRAPH) &
-      CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG, &EVST or &EVRP segment (or &EVPL AUTO_GRAPH=.TRUE.)')
+      CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG, &EVST, &EVRP or &EVES segment (or &EVPL AUTO_GRAPH=.TRUE.)')
    IF (NEX < 1) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVEX exit')
    EVP_NHR = NHR
+   IF ((NIM > 0 .OR. NPR > 0) .AND. .NOT. EVP_RESCUE) &
+      CALL SHUTDOWN('ERROR: &EVIM/&EVPS groups require &EVPL RESCUE=.TRUE.')
+   IF (EVP_RESCUE .AND. NIM == 0 .AND. NPR == 0) &
+      WRITE(LU_ERR,'(A)') 'WARNING: &EVPL RESCUE=.TRUE. without &EVIM/&EVPS groups - no rescue is modelled'
+   IF (NIM > 0 .AND. NPR == 0) &
+      CALL SHUTDOWN('ERROR: EVAC+ RESCUE: immobile people (&EVIM) present but no staff pairs (&EVPS)')
+   IF (NES > 0) THEN
+      ALLOCATE(SG_VBELT(EVP_NSGTOT)); ALLOCATE(SG_WFRAC(EVP_NSGTOT)); ALLOCATE(SG_OCC(EVP_NSGTOT)); ALLOCATE(SG_EDIR(EVP_NSGTOT))
+   ENDIF
    ! Автопостроение графа (R29z9a): карта проходимости из воксельной геометрии
    ! сетки эвакуации и построитель evac_pathfinder; ручные &EVSG сохраняются
    EVP_NAUTO = 0
@@ -452,9 +537,12 @@ SUBROUTINE READ_EVAC_PLUS
     CALL EVP_BUILD_CLASSES
     CALL EVP_READ_EVSG
     CALL EVP_READ_EVST
+    CALL EVP_READ_EVES
     CALL EVP_READ_EVEX
     CALL EVP_READ_EVHR
     CALL EVP_READ_EVCP
+    CALL EVP_READ_EVIM
+    CALL EVP_READ_EVPS
     CALL EVP_RESOLVE_CLASSES
      ! СКО скоростей свободного движения (П8.3): нормативные значения в Методике
      ! отсутствуют. &EVPL/&EVCP SIGMA_V0 — абсолютное значение, м/мин. В
@@ -463,13 +551,13 @@ SUBROUTINE READ_EVAC_PLUS
      ! модели): 0.15 для групп М0, 0.20 для МГН (М1-М4)
       IF (EVP_SIGMA_V0 > 0._EB) THEN
          DO N = 1, EVP_NCLSUSED
-            WHERE (CLS(N)%SIG == 0._EB) CLS(N)%SIG = EVP_SIGMA_V0
+            WHERE (CLS(N)%SIG == 0._EB .AND. N <= EVP_NCLASS_H) CLS(N)%SIG = EVP_SIGMA_V0
          ENDDO
       ELSEIF (EVP_MODE == 1) THEN
          DO N = 1, EVP_NCLSUSED
             CV = 0.15_EB
             IF (N >= 8) CV = 0.20_EB
-            WHERE (CLS(N)%SIG == 0._EB .AND. CLS(N)%V0 > 0._EB) CLS(N)%SIG = CV*CLS(N)%V0
+            WHERE (CLS(N)%SIG == 0._EB .AND. CLS(N)%V0 > 0._EB .AND. N <= EVP_NCLASS_H) CLS(N)%SIG = CV*CLS(N)%V0
          ENDDO
       ENDIF
     IF (EVP_AUTOGRAPH) CALL EVP_AUTO_FILL(EVP_NUSER, NEX, NHR)
@@ -481,7 +569,7 @@ SUBROUTINE READ_EVAC_PLUS
    DO N = 1, EVP_NHR
       NTOT = NTOT + HR_N(N)
    ENDDO
-   EVP_NAGMAX = NTOT + 16
+   EVP_NAGMAX = NTOT + 2*EVP_NPAIR + EVP_NIMM + 16
 
 END SUBROUTINE READ_EVAC_PLUS
 
@@ -966,6 +1054,8 @@ SUBROUTINE EVP_KIND_NAME(KD, KNAME)
    CASE (4); KNAME = 'STAIR_UP'
    CASE (5); KNAME = 'RAMP_DOWN'
    CASE (6); KNAME = 'RAMP_UP'
+    CASE (8); KNAME = 'ESCALATOR_DOWN'
+    CASE (9); KNAME = 'ESCALATOR_UP'
    CASE DEFAULT; KNAME = 'HORIZONTAL'
    END SELECT
 END SUBROUTINE EVP_KIND_NAME
@@ -992,6 +1082,7 @@ SUBROUTINE EVP_READ_EVSG
       SG_X1(N) = XB(1); SG_Y1(N) = XB(3); SG_X2(N) = XB(2); SG_Y2(N) = XB(4); SG_Z(N) = XB(5); SG_Z2(N) = XB(5)
       SG_B(N) = WIDTH
       SG_KIND(N) = EVP_KIND_INDEX(KIND)
+      IF (SG_KIND(N) >= EVP_KIND_ESCD) CALL SHUTDOWN('ERROR: EVSG: escalator kind must be defined by an &EVES group')
       SG_LEN(N) = SQRT((SG_X2(N)-SG_X1(N))**2 + (SG_Y2(N)-SG_Y1(N))**2)
       IF (WIDTH < 0.7_EB) THEN
          WRITE(MESSAGE,'(A,A,A,F6.2)') 'ERROR: EVSG ',TRIM(ID),': WIDTH below 0.7 m: ',WIDTH
@@ -1093,7 +1184,7 @@ SUBROUTINE EVP_READ_EVST
    ! AG_nnnn проверяются в EVP_AUTO_FILL
    DO K = 1, EVP_NSG - EVP_NAUTO
       DO J = K+1, EVP_NSG - EVP_NAUTO
-         IF (TRIM(SG_ID(K)) == TRIM(SG_ID(J))) THEN
+         IF (TRIM(SG_ID(J)) /= 'null' .AND. TRIM(SG_ID(K)) == TRIM(SG_ID(J))) THEN
             WRITE(MESSAGE,'(A,A)') 'ERROR: EVSG duplicate ID: ',TRIM(SG_ID(K))
             CALL SHUTDOWN(MESSAGE)
          ENDIF
@@ -1101,6 +1192,208 @@ SUBROUTINE EVP_READ_EVST
    ENDDO
    REWIND(LU_INPUT)
 END SUBROUTINE EVP_READ_EVST
+
+
+! Эскалаторы (&EVES, R32): участок с движущимся полотном; нумеруются после &EVSG, &EVST, &EVRP.
+! XB = (x1,y1,z1,x2,y2,z2), направление движения людей — от x1 к x2, вид пути — по знаку z2-z1
+SUBROUTINE EVP_READ_EVES
+   REAL(EB) :: XB(6), WIDTH, V_BELT, WALK_FRACTION, OCCUPANCY, DZ
+   CHARACTER(60) :: ID, NEXT(2)
+   CHARACTER(10) :: DIRECTION
+   INTEGER :: IOS, N, BASE, IDX, K, J
+   NAMELIST /EVES/ ID, XB, WIDTH, V_BELT, DIRECTION, WALK_FRACTION, OCCUPANCY, NEXT
+
+   CALL EVP_SCAN_GROUP('EVSG', BASE)
+   CALL EVP_SCAN_GROUP('EVST', N)
+   BASE = BASE + N
+   CALL EVP_SCAN_GROUP('EVRP', N)
+   BASE = BASE + N
+   N = 0
+   REWIND(LU_INPUT)
+   EVP_ES_LOOP: DO
+      CALL CHECKREAD('EVES', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT EVP_ES_LOOP
+      ID = 'null'; XB = 0._EB; WIDTH = 1.0_EB; V_BELT = 0.5_EB; DIRECTION = 'WITH'
+      WALK_FRACTION = 0._EB; OCCUPANCY = 1.0_EB; NEXT = 'null'
+      READ(LU_INPUT, EVES, END=10, ERR=21, IOSTAT=IOS)
+      21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVES line')
+      N = N + 1
+      IDX = BASE + N
+      CALL CHECK_XB(XB)
+      DZ = XB(6) - XB(5)
+      IF (ABS(DZ) < 0.01_EB) CALL SHUTDOWN('ERROR: EVES: zero rise; an escalator must connect levels')
+      IF (WIDTH < 0.7_EB) CALL SHUTDOWN('ERROR: EVES: WIDTH below 0.7 m')
+      IF (V_BELT < 0.1_EB .OR. V_BELT > 1.5_EB) CALL SHUTDOWN('ERROR: EVES V_BELT must be within [0.1,1.5] m/s')
+      IF (WALK_FRACTION < 0._EB .OR. WALK_FRACTION > 1._EB) CALL SHUTDOWN('ERROR: EVES WALK_FRACTION must be within [0,1]')
+      IF (OCCUPANCY < 0.1_EB .OR. OCCUPANCY > 2.5_EB) CALL SHUTDOWN('ERROR: EVES OCCUPANCY must be within [0.1,2.5] persons per step')
+      SG_ID(IDX) = TRIM(ID)
+      SG_X1(IDX) = XB(1); SG_Y1(IDX) = XB(3); SG_Z(IDX) = XB(5)
+      SG_X2(IDX) = XB(2); SG_Y2(IDX) = XB(4); SG_Z2(IDX) = XB(6)
+      SG_B(IDX) = WIDTH
+      SG_LEN(IDX) = SQRT((SG_X2(IDX)-SG_X1(IDX))**2 + (SG_Y2(IDX)-SG_Y1(IDX))**2)
+      IF (SG_LEN(IDX) < 0.05_EB) CALL SHUTDOWN('ERROR: EVES: near-zero plan length')
+      IF (DZ < 0._EB) THEN
+         SG_KIND(IDX) = EVP_KIND_ESCD
+      ELSE
+         SG_KIND(IDX) = EVP_KIND_ESCU
+      ENDIF
+      SG_VBELT(IDX) = V_BELT; SG_WFRAC(IDX) = WALK_FRACTION; SG_OCC(IDX) = OCCUPANCY
+      SELECT CASE (TRIM(DIRECTION))
+      CASE ('WITH')
+         SG_EDIR(IDX) = 1
+      CASE ('AGAINST')
+         IF (WALK_FRACTION < 1._EB) CALL SHUTDOWN('ERROR: EVES DIRECTION=AGAINST requires WALK_FRACTION=1 (standing against the belt is impossible)')
+         SG_EDIR(IDX) = -1
+      CASE DEFAULT
+         CALL SHUTDOWN('ERROR: EVES DIRECTION must be WITH or AGAINST')
+      END SELECT
+      EVP_NEXTTXT(1,IDX) = TRIM(NEXT(1))
+      EVP_NEXTTXT(2,IDX) = TRIM(NEXT(2))
+   ENDDO EVP_ES_LOOP
+10 CONTINUE
+   REWIND(LU_INPUT)
+   IF (N == 0) RETURN
+   ! уникальность ID эскалаторов против всех ранее прочитанных пользовательских участков
+   DO K = BASE+1, BASE+N
+      DO J = 1, K-1
+         IF (TRIM(SG_ID(J)) /= 'null' .AND. TRIM(SG_ID(J)) == TRIM(SG_ID(K))) &
+            CALL SHUTDOWN('ERROR: EVES duplicate ID: '//TRIM(SG_ID(K)))
+      ENDDO
+   ENDDO
+   REWIND(LU_INPUT)
+END SUBROUTINE EVP_READ_EVES
+
+
+! Немобильные люди (&EVIM, R32): сырые данные (два прохода: счёт, размещение массивов,
+! чтение); размещение на графе — EVP_RESCUE_PLACE. XB — точка (N=1) или прямоугольник
+SUBROUTINE EVP_READ_EVIM
+   REAL(EB) :: XB(6)
+   CHARACTER(60) :: ID, EXIT_ID
+   CHARACTER(30) :: CLASS
+   INTEGER :: N, FLOOR, IOS, J, K, NTOT, IC
+   NAMELIST /EVIM/ ID, XB, N, FLOOR, EXIT_ID, CLASS
+
+   NTOT = 0
+   REWIND(LU_INPUT)
+   EVP_IM_LOOP: DO
+      CALL CHECKREAD('EVIM', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT EVP_IM_LOOP
+      ID = 'null'; XB = 0._EB; N = 1; FLOOR = 0; EXIT_ID = 'null'; CLASS = 'M2'
+      READ(LU_INPUT, EVIM, END=10, ERR=21, IOSTAT=IOS)
+      21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVIM line')
+      IF (N < 1) CALL SHUTDOWN('ERROR: EVIM N must be positive')
+      NTOT = NTOT + N
+   ENDDO EVP_IM_LOOP
+10 CONTINUE
+   EVP_NIMM = NTOT
+   REWIND(LU_INPUT)
+   IF (NTOT == 0) RETURN
+   ALLOCATE(IMM_ID(NTOT)); ALLOCATE(IMM_EXID(NTOT)); ALLOCATE(IMM_FLOOR(NTOT)); ALLOCATE(IMM_IX(NTOT))
+   ALLOCATE(IMM_AGT(NTOT)); ALLOCATE(IMM_PAIR(NTOT)); ALLOCATE(IMM_PRT(NTOT)); ALLOCATE(IMM_NG(NTOT)); ALLOCATE(IMM_GRP(NTOT))
+   ALLOCATE(IMM_IC(NTOT)); ALLOCATE(IMM_EXIT(NTOT)); ALLOCATE(IMM_NDOOR(NTOT))
+   ALLOCATE(IMM_X1(NTOT)); ALLOCATE(IMM_X2(NTOT)); ALLOCATE(IMM_Y1(NTOT)); ALLOCATE(IMM_Y2(NTOT))
+   ALLOCATE(IMM_T0(NTOT)); ALLOCATE(IMM_TARR(NTOT)); ALLOCATE(IMM_TLOAD(NTOT)); ALLOCATE(IMM_TDEL(NTOT)); ALLOCATE(IMM_TEXIT(NTOT))
+   ALLOCATE(IMM_CAD(EVP_NDK,NTOT))
+   J = 0
+   REWIND(LU_INPUT)
+   EVP_IM_LOOP2: DO
+      CALL CHECKREAD('EVIM', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT EVP_IM_LOOP2
+      ID = 'null'; XB = 0._EB; N = 1; FLOOR = 0; EXIT_ID = 'null'; CLASS = 'M2'
+      READ(LU_INPUT, EVIM, END=20, ERR=22, IOSTAT=IOS)
+      22 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVIM line')
+      CALL CHECK_XB(XB)
+      IF (N > 1 .AND. (XB(2)-XB(1) < 0.01_EB .OR. XB(4)-XB(3) < 0.01_EB)) &
+         CALL SHUTDOWN('ERROR: EVIM with N>1 requires a placement rectangle XB')
+      IF (FLOOR < 0 .OR. FLOOR > EVP_NFLOOR) CALL SHUTDOWN('ERROR: EVIM FLOOR must be within [0,40]')
+      IC = EVP_CLASS_INDEX(TRIM(CLASS))
+      DO K = 1, N
+         J = J + 1
+         IF (N == 1) THEN
+            WRITE(IMM_ID(J),'(A)') TRIM(ID)
+         ELSE
+            WRITE(IMM_ID(J),'(A,I0)') TRIM(ID)//'_', K
+         ENDIF
+         IMM_X1(J) = XB(1); IMM_X2(J) = XB(2); IMM_Y1(J) = XB(3); IMM_Y2(J) = XB(4)
+         IMM_FLOOR(J) = FLOOR; IMM_EXID(J) = TRIM(EXIT_ID); IMM_IC(J) = IC
+         IMM_NG(J) = N; IMM_GRP(J) = IOS
+         IMM_PRT(J) = J
+      ENDDO
+   ENDDO EVP_IM_LOOP2
+20 CONTINUE
+   REWIND(LU_INPUT)
+   DO K = 1, NTOT
+      DO J = K+1, NTOT
+         IF (TRIM(IMM_ID(K)) == TRIM(IMM_ID(J))) CALL SHUTDOWN('ERROR: EVIM duplicate ID: '//TRIM(IMM_ID(K)))
+      ENDDO
+   ENDDO
+END SUBROUTINE EVP_READ_EVIM
+
+
+! Персонал (&EVPS, R32): работает парами, N округляется вниз до чётного с предупреждением.
+! Два прохода: счёт пар, размещение массивов, чтение
+SUBROUTINE EVP_READ_EVPS
+   REAL(EB) :: XB(6), T_READY
+   CHARACTER(60) :: ID
+   CHARACTER(30) :: CLASS
+   INTEGER :: N, IOS, J, K, NTOT, NP, IC, IG
+   NAMELIST /EVPS/ ID, XB, N, T_READY, CLASS
+
+   NTOT = 0
+   REWIND(LU_INPUT)
+   EVP_PS_LOOP: DO
+      CALL CHECKREAD('EVPS', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT EVP_PS_LOOP
+      ID = 'null'; XB = 0._EB; N = 2; T_READY = 0._EB; CLASS = 'STAFF'
+      READ(LU_INPUT, EVPS, END=10, ERR=21, IOSTAT=IOS)
+      21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVPS line')
+      IF (N < 2) CALL SHUTDOWN('ERROR: EVPS N must be at least 2 (staff work in pairs)')
+      NTOT = NTOT + N/2
+   ENDDO EVP_PS_LOOP
+10 CONTINUE
+   EVP_NPAIR = NTOT
+   REWIND(LU_INPUT)
+   IF (NTOT == 0) RETURN
+   ALLOCATE(PR_ID(NTOT)); ALLOCATE(PR_AGT(NTOT)); ALLOCATE(PR_NPATH(NTOT)); ALLOCATE(PR_IPATH(NTOT))
+   ALLOCATE(PR_TRIPS(NTOT,EVP_NFLOOR)); ALLOCATE(PR_NTRIP(NTOT)); ALLOCATE(PR_TREADY(NTOT)); ALLOCATE(PR_GODOOR(NTOT))
+   ALLOCATE(PR_GOD(EVP_NDK,NTOT)); ALLOCATE(PR_X1(NTOT)); ALLOCATE(PR_X2(NTOT)); ALLOCATE(PR_Y1(NTOT)); ALLOCATE(PR_Y2(NTOT))
+   ALLOCATE(PR_NG(NTOT)); ALLOCATE(PR_GRP(NTOT)); ALLOCATE(PR_IC(NTOT))
+   J = 0; IG = 0
+   REWIND(LU_INPUT)
+   EVP_PS_LOOP2: DO
+      CALL CHECKREAD('EVPS', LU_INPUT, IOS)
+      IF (IOS == 1) EXIT EVP_PS_LOOP2
+      ID = 'null'; XB = 0._EB; N = 2; T_READY = 0._EB; CLASS = 'STAFF'
+      READ(LU_INPUT, EVPS, END=20, ERR=22, IOSTAT=IOS)
+      22 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVPS line')
+      CALL CHECK_XB(XB)
+      IG = IG + 1
+      IF (MOD(N,2) /= 0) THEN
+         WRITE(LU_ERR,'(A,A,A,I0,A,I0)') 'WARNING: EVPS ',TRIM(ID),': odd staff number ',N,' rounded down to ',N-1
+      ENDIF
+      IF (T_READY < 0._EB) CALL SHUTDOWN('ERROR: EVPS T_READY must be non-negative')
+      IC = EVP_CLASS_LOOKUP(TRIM(CLASS))
+      IF (IC <= 0) CALL SHUTDOWN('ERROR: unknown EVPS CLASS (STAFF or a class defined by &EVCP)')
+      NP = N/2
+      DO K = 1, NP
+         J = J + 1
+         IF (NP == 1) THEN
+            WRITE(PR_ID(J),'(A)') TRIM(ID)
+         ELSE
+            WRITE(PR_ID(J),'(A,I0)') TRIM(ID)//'_', K
+         ENDIF
+         PR_X1(J) = XB(1); PR_X2(J) = XB(2); PR_Y1(J) = XB(3); PR_Y2(J) = XB(4)
+         PR_TREADY(J) = T_READY; PR_IC(J) = IC; PR_NG(J) = NP; PR_GRP(J) = IG
+      ENDDO
+   ENDDO EVP_PS_LOOP2
+20 CONTINUE
+   REWIND(LU_INPUT)
+   DO K = 1, NTOT
+      DO J = K+1, NTOT
+         IF (TRIM(PR_ID(K)) == TRIM(PR_ID(J))) CALL SHUTDOWN('ERROR: EVPS duplicate ID: '//TRIM(PR_ID(K)))
+      ENDDO
+   ENDDO
+END SUBROUTINE EVP_READ_EVPS
 
 
 SUBROUTINE EVP_READ_EVEX
@@ -1369,7 +1662,8 @@ SUBROUTINE EVP_BUILD_CLASSES
    ENDDO
     CLS(1:EVP_NCLASS)%NAME = (/ 'M0-1','M0-2','M0-3','M0-4','M0-5','M0-6','M0-7', &
                                 'M1  ','M2  ','M3  ','M4  ', &
-                                'M1D ','M1C ','M1G ','M1B ','M2S ' /)
+                                'M1D ','M1C ','M1G ','M1B ','M2S ', &
+                                'STAFF','STRETCHER' /)
 
    ! М0-1
    CLS(1)%V0(1:4) = (/ 92.6_EB, 92.6_EB, 92.4_EB, 65.9_EB/)
@@ -1477,6 +1771,26 @@ SUBROUTINE EVP_BUILD_CLASSES
     CLS(16)%D0(1:4) = (/ 0.73_EB, 0.77_EB, 0.97_EB, 0.82_EB/)
     CLS(16)%DEF(1:4) = .TRUE.
     CLS(16)%F = 0.4_EB
+    ! STAFF — персонал без носилок (табл. П2.9 «без человека»: 100/80/60 м/мин);
+    ! пандусы приравнены к горизонтальному пути (SPEC, A1); a и D0 — М0-3
+    CLS(17)%V0(1) = 100.0_EB; CLS(17)%AV(1) = 0.295_EB; CLS(17)%D0(1) = 0.51_EB
+    CLS(17)%V0(2) = 100.0_EB; CLS(17)%AV(2) = 0.295_EB; CLS(17)%D0(2) = 0.65_EB
+    CLS(17)%V0(3) =  80.0_EB; CLS(17)%AV(3) = 0.400_EB; CLS(17)%D0(3) = 0.89_EB
+    CLS(17)%V0(4) =  60.0_EB; CLS(17)%AV(4) = 0.305_EB; CLS(17)%D0(4) = 0.67_EB
+    CLS(17)%V0(5) = 100.0_EB; CLS(17)%AV(5) = 0.295_EB; CLS(17)%D0(5) = 0.51_EB
+    CLS(17)%V0(6) = 100.0_EB; CLS(17)%AV(6) = 0.295_EB; CLS(17)%D0(6) = 0.51_EB
+    CLS(17)%DEF(1:6) = .TRUE.
+    CLS(17)%F = 0.2_EB
+    ! STRETCHER — пара с носилками (табл. П2.9 «с человеком»: 70/30/20 м/мин);
+    ! f = 1,05 (носилки, П2.5) + 0,20 (двое персонала); R32
+    CLS(18)%V0(1) =  70.0_EB; CLS(18)%AV(1) = 0.295_EB; CLS(18)%D0(1) = 0.51_EB
+    CLS(18)%V0(2) =  70.0_EB; CLS(18)%AV(2) = 0.295_EB; CLS(18)%D0(2) = 0.65_EB
+    CLS(18)%V0(3) =  30.0_EB; CLS(18)%AV(3) = 0.400_EB; CLS(18)%D0(3) = 0.89_EB
+    CLS(18)%V0(4) =  20.0_EB; CLS(18)%AV(4) = 0.305_EB; CLS(18)%D0(4) = 0.67_EB
+    CLS(18)%V0(5) =  70.0_EB; CLS(18)%AV(5) = 0.295_EB; CLS(18)%D0(5) = 0.51_EB
+    CLS(18)%V0(6) =  70.0_EB; CLS(18)%AV(6) = 0.295_EB; CLS(18)%D0(6) = 0.51_EB
+    CLS(18)%DEF(1:6) = .TRUE.
+    CLS(18)%F = 1.25_EB
     EVP_NCLSUSED = EVP_NCLASS
 
 END SUBROUTINE EVP_BUILD_CLASSES
@@ -1518,7 +1832,7 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
      ALLOCATE(LK_MOV(EVP_NLK)); ALLOCATE(LK_OFF(EVP_NLK)); ALLOCATE(LK_CUR(EVP_NLK))
      ALLOCATE(LK_MC(EVP_NLK,EVP_NCLASS_MAX))
      ALLOCATE(EVP_WSV(EVP_NCHUNK,EVP_NLK)); ALLOCATE(EVP_WSFV(EVP_NCHUNK,EVP_NLK))
-     ALLOCATE(LK_FA(EVP_NLK)); ALLOCATE(LK_DERR(EVP_NLK)); ALLOCATE(LK_SYNC(EVP_NLK))
+     ALLOCATE(LK_FA(EVP_NLK)); ALLOCATE(EVP_RFA(EVP_NLK)); ALLOCATE(LK_DERR(EVP_NLK)); ALLOCATE(LK_SYNC(EVP_NLK))
      ALLOCATE(LK_SV(EVP_NLK)); ALLOCATE(LK_SFV(EVP_NLK)); ALLOCATE(EVP_XCNT(EVP_NLK))
      LK_CNT = 0; LK_D = 0._EB; LK_MOV = 0; LK_OFF = 0; LK_MC = 0
      LK_FA = 0._EB; LK_DERR = 0._EB; LK_SYNC = .FALSE.
@@ -1583,6 +1897,7 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
       DO S = 1, EVP_NSGTOT
          IF (VIS(S) == 0) CYCLE
          IF (SG_LEN(S) < 0.05_EB .OR. SG_KIND(S) == EVP_KIND_EXIT) CYCLE
+        IF (SG_KIND(S) >= EVP_KIND_ESCD) CYCLE   ! R32: эскалатор использует горизонтальные параметры класса
          IF (.NOT. CLS(HR_IC(N))%DEF(SG_KIND(S))) THEN
             WRITE(MESSAGE,'(A,A,A,A,A,A)') 'ERROR: EVHR ',TRIM(HR_ID(N)),': class ',TRIM(CLS(HR_IC(N))%NAME), &
                ' has no parameters for path kind of segment ',TRIM(SG_ID(S))
@@ -1627,6 +1942,9 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
      ALLOCATE(AG_DIS(EVP_NAGMAX))
      ALLOCATE(AG_SOLD(EVP_NAGMAX)); ALLOCATE(AG_PEND(EVP_NAGMAX))
      ALLOCATE(AG_POVER(EVP_NAGMAX)); ALLOCATE(AG_PNSG(EVP_NAGMAX))
+    ALLOCATE(AG_ROLE(EVP_NAGMAX)); ALLOCATE(AG_RST(EVP_NAGMAX)); ALLOCATE(AG_TRG(EVP_NAGMAX)); ALLOCATE(AG_WALK(EVP_NAGMAX)); ALLOCATE(AG_IMM(EVP_NAGMAX))
+    ALLOCATE(AG_TBUD(EVP_NAGMAX)); ALLOCATE(AG_TEV(EVP_NAGMAX))
+   AG_ROLE = 0; AG_RST = 0; AG_TRG = 0; AG_WALK = 0; AG_IMM = 0; AG_TBUD = 0._EB; AG_TEV = 0._EB
      AG_STATE = 2; AG_TNEXT = 0._EB; AG_TW = 0._EB; AG_DIS = 0; AG_PEND = 0
    EVP_NAG = EVP_NAGMAX
    EVP_FREE = 0
@@ -1641,6 +1959,10 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
        IF (HR_ISTATE(N) == 0 .AND. HR_TPRE(N) <= T_BEGIN + 1.E-10_EB) CALL EVP_PLACE_SOURCE(N, T_BEGIN)
     ENDDO
 
+   IF (EVP_RESCUE) THEN
+      ALLOCATE(PR_PATH(2*EVP_NSGTOT+1, MAX(EVP_NPAIR,1)))
+      CALL EVP_RESCUE_PLACE
+   ENDIF
    EVP_READY = .TRUE.
 
 END SUBROUTINE EVAC_PLUS_INITIALIZE
@@ -1894,7 +2216,12 @@ SUBROUTINE EVAC_PLUS_STEP(T)
    DO N = 1, EVP_NHR
       IF (HR_ISTATE(N) == 0) LPEND = .TRUE.
    ENDDO
-   IF (LPEND .OR. EVP_TLAST < 0._EB) RETURN
+   IF (LPEND) RETURN
+   IF (EVP_TLAST < 0._EB .AND. .NOT. (EVP_RESCUE .AND. EVP_NDELIV > 0)) RETURN
+   IF (EVP_RESCUE) THEN
+      EVP_TSAMPR(EVP_BATCHRUN) = EVP_RSPRUN
+      IF (EVP_BATCHRUN == 1) EVP_RSP1 = EVP_RSPRUN
+   ENDIF
    EVP_TSAMP(EVP_BATCHRUN) = EVP_TLAST
    EVP_RUNSDONE = EVP_RUNSDONE + 1
    IF (EVP_RUNS <= 1) THEN
@@ -1911,6 +2238,7 @@ SUBROUTINE EVAC_PLUS_STEP(T)
    DO R = EVP_BATCHRUN+1, EVP_RUNS
       EVP_BATCHRUN = R
       CALL EVP_RESET_FOR_RUN(EVP_SEED + R - 1)
+      IF (EVP_RESCUE) CALL EVP_RESCUE_PLACE
       TAU = T_BEGIN
       DO N = 1, EVP_NHR
          IF (HR_TPRE(N) <= T_BEGIN + 1.E-10_EB) CALL EVP_PLACE_SOURCE(N, T_BEGIN)
@@ -1927,6 +2255,7 @@ SUBROUTINE EVAC_PLUS_STEP(T)
          CALL EVP_STEP_CORE(TAU)
       ENDDO
       EVP_TSAMP(R) = EVP_TLAST
+      IF (EVP_RESCUE) EVP_TSAMPR(R) = EVP_RSPRUN
       EVP_RUNSDONE = EVP_RUNSDONE + 1
    ENDDO
    EVP_BATCHDONE = .TRUE.
@@ -1937,7 +2266,7 @@ END SUBROUTINE EVAC_PLUS_STEP
 ! Ядро шага: фазы 0-7 в фиксированном порядке (решение 24)
 SUBROUTINE EVP_STEP_CORE(T)
    REAL(EB), INTENT(IN) :: T
-   INTEGER :: I, K, NSG, N, ITER, IC, JP, J, JJ, IP, KT, CH, CLEN, I0, I1, OFF
+   INTEGER :: I, K, NSG, N, ITER, IC, JP, J, JJ, IP, KT, CH, CLEN, I0, I1, OFF, IKC
    INTEGER(8) :: CLK0, CLK1, CLKS
    LOGICAL :: HANDOFF
    REAL(EB) :: S, V, OVER, DD, DBAL, DKIN, EPSD, RXI, VC
@@ -1966,14 +2295,15 @@ SUBROUTINE EVP_STEP_CORE(T)
     ! (фиксация отладки R29d)
     LK_CNT = 0
     LK_MOV = 0
-    LK_MC = 0
+    LK_MC = 0; EVP_RFA = 0._EB
     EVP_XCNT = 0
     DO I = 1, EVP_NAG
-       IF (AG_STATE(I) == 2) CYCLE
+       IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
        K = AG_LINK(I)
        IC = AG_CLASS(I)
        LK_CNT(K) = LK_CNT(K) + 1
        LK_MC(K,IC) = LK_MC(K,IC) + 1
+       IF (AG_ROLE(I) == 1 .OR. AG_IMM(I) > 0) EVP_RFA(K) = EVP_RFA(K) + CLS(IC)%F   ! R32
        IF (AG_STATE(I) == 1) THEN
           AG_TW(I) = AG_TW(I) + EVP_DT
        ELSE
@@ -2005,7 +2335,7 @@ SUBROUTINE EVP_STEP_CORE(T)
     ! AG_POS — детерминированный итоговый порядок; поиск NLOCAL ближайших
     ! вперёд идущих завершается досрочно (R31)
     DO I = 1, EVP_NAG
-       IF (AG_STATE(I) /= 0) CYCLE
+       IF (AG_STATE(I) /= 0 .AND. AG_STATE(I) /= 3 .AND. AG_STATE(I) /= 4) CYCLE   ! R32
        K = AG_LINK(I)
        LK_CUR(K) = LK_CUR(K) + 1
        AG_ORDER(LK_CUR(K)) = I
@@ -2051,7 +2381,7 @@ SUBROUTINE EVP_STEP_CORE(T)
     ! Поиск ближайших вперёд идущих — по упорядоченному срезу звена с
     ! ранним завершением (R31)
 !$OMP PARALLEL IF (EVP_MODE == 0) &
-!$OMP& PRIVATE(I,K,IC,KT,CH,I0,I1,S,V,DD,VC,RXI,OVER,NSG)
+!$OMP& PRIVATE(I,K,IC,KT,CH,I0,I1,S,V,DD,VC,RXI,OVER,NSG,IKC)
 !$OMP DO SCHEDULE(STATIC)
     DO CH = 1, EVP_NCHUNK
       I0 = (CH-1)*CLEN + 1
@@ -2064,7 +2394,7 @@ SUBROUTINE EVP_STEP_CORE(T)
          DD = EVP_DENSITY_OF(I, K)
          IF (EVP_MODE == 1) THEN
             IF (T >= AG_TNEXT(I) - 0.5_EB*EVP_DT) THEN
-               AG_V(I) = EVP_SPEED(AG_CLASS(I), LK_KIND(K), DD, LK_B(K), DISP=.TRUE.)
+            AG_V(I) = EVP_AGENT_SPEED(I, K, DD)
                CALL RANDOM_NUMBER(RXI)
                ! кумулятивное расписание: разобщение моментов обновления без
                ! систематического смещения среднего интервала
@@ -2072,14 +2402,16 @@ SUBROUTINE EVP_STEP_CORE(T)
             ENDIF
             V = AG_V(I)
          ELSE
-            V = EVP_SPEED(AG_CLASS(I), LK_KIND(K), DD, LK_B(K))
+            V = EVP_AGENT_SPEED(I, K, DD)
             AG_V(I) = V
          ENDIF
+         IKC = LK_KIND(K)
+         IF (IKC >= EVP_KIND_ESCD) IKC = 1
          IF (AG_DIS(I) == 1) THEN
-            IF (DD < CLS(AG_CLASS(I))%D0(LK_KIND(K)) .AND. EVP_AHEAD_GAP(I, K) > EVP_RELAX) THEN
+            IF (DD < CLS(AG_CLASS(I))%D0(IKC) .AND. EVP_AHEAD_GAP(I, K) > EVP_RELAX) THEN
                AG_DIS(I) = 0
             ELSE
-               VC = CLS(AG_CLASS(I))%AV(LK_KIND(K))*CLS(AG_CLASS(I))%V0(LK_KIND(K))/60._EB
+               VC = CLS(AG_CLASS(I))%AV(IKC)*CLS(AG_CLASS(I))%V0(IKC)/60._EB
                IF (V > VC) THEN
                   V = VC
                   AG_V(I) = VC
@@ -2092,7 +2424,8 @@ SUBROUTINE EVP_STEP_CORE(T)
          IF (LK_LEN(K) > 0._EB) THEN
             IF (LK_FA(K)/(LK_B(K)*LK_LEN(K)) > EVP_DMAX_M2) AG_DIS(I) = 1
          ENDIF
-         S = AG_SOLD(I) + V*EVP_DT
+        S = AG_SOLD(I) + V*(EVP_DT + AG_TBUD(I))
+        AG_TBUD(I) = 0._EB   ! R32: перенос остатка времени шага после события спасения
         DO
            IF (S < LK_LEN(K)) EXIT
             IF (LK_LAST(K)) THEN
@@ -2138,17 +2471,21 @@ SUBROUTINE EVP_STEP_CORE(T)
     EVP_TPH(3) = EVP_TPH(3) + REAL(CLK1-CLK0,EB)/REAL(EVP_CLKRATE,EB)
     CLK0 = CLK1
 
+    ! Фаза 3с (R32): рейсовый движок спасения — таймеры, назначения, движение персонала
+    IF (EVP_RESCUE) CALL EVP_RESCUE_STEP(T)
+
     ! Фаза 4: пересчёт счётчиков после перемещений (для контроля места на
     ! границах) — один последовательный проход; LK_FA — класс-группированные
     ! суммы в фиксированном порядке классов (R31)
     LK_CNT = 0
-    LK_MC = 0
+    LK_MC = 0; EVP_RFA = 0._EB
     DO I = 1, EVP_NAG
-       IF (AG_STATE(I) == 2) CYCLE
+       IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
        K = AG_LINK(I)
        IC = AG_CLASS(I)
        LK_CNT(K) = LK_CNT(K) + 1
        LK_MC(K,IC) = LK_MC(K,IC) + 1
+       IF (AG_ROLE(I) == 1 .OR. AG_IMM(I) > 0) EVP_RFA(K) = EVP_RFA(K) + CLS(IC)%F   ! R32
     ENDDO
     DO K = 1, EVP_NLK
        LK_FA(K) = 0._EB
@@ -2265,6 +2602,7 @@ SUBROUTINE EVP_RESET_FOR_RUN(SEEDRUN)
       EVP_FREE = K
    ENDDO
    IF (EVP_NHR > 0) HR_ISTATE = 0
+   AG_ROLE = 0; AG_WALK = 0; AG_IMM = 0; AG_TBUD = 0._EB
    EVP_OUTRUN = .FALSE.
 END SUBROUTINE EVP_RESET_FOR_RUN
 
@@ -2315,6 +2653,7 @@ SUBROUTINE EVP_BATCH_FINALIZE
    K95 = MIN(MAX(K95,1),ND)
    EVP_SQ95 = EVP_TSORT(K95)
 
+   IF (EVP_RESCUE) CALL EVP_RESCUE_BATCH
    LU_EVPDIST = GET_FILE_NUMBER()
    OPEN(LU_EVPDIST, FILE=TRIM(CHID)//'_evac_dist.csv', FORM='FORMATTED', STATUS='REPLACE')
    WRITE(LU_EVPDIST,'(A)') 'Run,Seed,T_evac_s'
@@ -2466,7 +2805,8 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
    INTEGER :: B, P, NSG2, K1, IK, IK2, IEX, J, JJ, S2, KL, P2, PPRE, PB, PP, JBEST, OLDSG
    REAL(EB) :: Q, Q2, FI, DUP, FUP, CAP, CRBEST, DD2, JSUM
    REAL(EB) :: JARR(EVP_MAXPRE)
-   LOGICAL :: CROWD, IONLY, PRESENT(EVP_MAXPRE)
+   LOGICAL :: CROWD, IONLY, PRESENT(EVP_MAXPRE), ESCB
+   REAL(EB) :: FC, FIQ, FIR
 
    DO B = 1, EVP_NSGTOT
       P = BND_QHEAD(B)
@@ -2480,10 +2820,19 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
          IONLY = EX_IONLY(B-EVP_NSG)           ! выход только со счётом: без лимита (6)
       ELSE
          IK = SG_KIND(B)
+         IF (IK >= EVP_KIND_ESCD) IK = 1
          IONLY = .FALSE.
+         ESCB = SG_KIND(B) >= EVP_KIND_ESCD   ! R32: граница входа на эскалатор
       ENDIF
 
+      FC = CLS(AG_CLASS(P))%F
+      IF (AG_ROLE(P) == 1) FC = CLS(EVP_IC_STAFF)%F   ! R32: пара — двое людей
       CROWD = .FALSE.
+      IF (ESCB) THEN
+         ! R32: лимит входа на эскалатор — N_ent = OCCUPANCY*(V_BELT/0.4)*(WIDTH/1.0) чел/с,
+         ! накопление в человеках; режим скопления не применяется
+         IF (ITER == 1) BND_RESID(B) = BND_RESID(B) + SG_OCC(B)*SG_VBELT(B)/EVP_ESC_STEP*SG_B(B)*EVP_DT
+      ELSE
       IF (.NOT. IONLY) THEN
          ! Режим границы (П6.5-П6.6, П8.8): скопление образуется, когда суммарная
          ! транспортная способность питающих потоков D*V*b превышает пропускную
@@ -2507,11 +2856,11 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
                ELSE
                   Q2 = EVP_QMAX(IK2)
                ENDIF
-               FUP = Q2*SG_B(S2)/(60._EB*CLS(AG_CLASS(P))%F)                           ! чел/с
+                  FUP = Q2*SG_B(S2)/(60._EB*FC)                           ! чел/с
             ELSE
                K1 = AG_LINK(P)
                DUP = REAL(LK_CNT(K1),EB)/(LK_B(K1)*LK_LEN(K1))
-               FUP = DUP*EVP_SPEED(AG_CLASS(P), LK_KIND(K1), DUP, LK_B(K1))*LK_B(K1)  ! чел/с
+               FUP = DUP*EVP_AGENT_SPEED(P, K1, DUP)*LK_B(K1)  ! чел/с
             ENDIF
          ELSE
             ! слияние: сумма транспортных способностей питающих потоков (П8.8)
@@ -2531,11 +2880,11 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
                IF (.NOT. PRESENT(J)) CYCLE
                KL = SG_LSTART(S2) + SG_NLINK(S2) - 1
                DD2 = REAL(LK_CNT(KL),EB)/(LK_B(KL)*LK_LEN(KL))
-               JARR(J) = DD2*EVP_SPEED(AG_CLASS(P2), LK_KIND(KL), DD2, LK_B(KL))*LK_B(KL)
+               JARR(J) = DD2*EVP_AGENT_SPEED(P2, KL, DD2)*LK_B(KL)
                FUP = FUP + JARR(J)
             ENDDO
          ENDIF
-         CAP = EVP_QMAX(IK)*SG_B(B)/(60._EB*CLS(AG_CLASS(P))%F)                      ! чел/с
+         CAP = EVP_QMAX(IK)*SG_B(B)/(60._EB*FC)                      ! чел/с
          IF (FUP > CAP + 1.E-9_EB) THEN
             Q = EVP_QDMAX_OF(IK, SG_B(B))
             CROWD = .TRUE.
@@ -2564,6 +2913,7 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
                   BND_CR(B,J) = 0._EB
                ENDIF
             ENDDO
+         ENDIF
          ENDIF
       ENDIF
 
@@ -2604,7 +2954,11 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
          ENDIF
          P = PB
          FI = CLS(AG_CLASS(P))%F
-         IF (.NOT. IONLY .AND. BND_RESID(B) < FI - 1.E-9_EB) EXIT
+         FIQ = FI
+         FIR = FI
+         IF (ESCB) FIQ = 1._EB                            ! лимит входа на эскалатор — в человеках
+         IF (AG_ROLE(P) == 1) FIR = CLS(EVP_IC_STAFF)%F  ! R32: носилки вдоль пути, контроль места по двоим
+         IF (.NOT. IONLY .AND. AG_ROLE(P) /= 1 .AND. BND_RESID(B) < FIQ - 1.E-9_EB) EXIT
          ! Исключение агента из очереди
          IF (PP == 0) THEN
             BND_QHEAD(B) = AG_QNEXT(P)
@@ -2626,6 +2980,11 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
          IF (EVP_MODE == 1) AG_TNEXT(P) = T + 0.5_EB*EVP_DT
            IF (SG_KIND(B) == EVP_KIND_EXIT) THEN
               ! выход наружу
+              IF (AG_ROLE(P) == 1) THEN
+                 ! R32: пара с носилками достигла безопасного места — без лимита (A9)
+                 CALL EVP_RESCUE_DELIVER(P, T)
+                 CYCLE
+              ENDIF
               AG_STATE(P) = 2
               AG_TOUT(P) = T
               EVP_XCNT(AG_LINK(P)) = EVP_XCNT(AG_LINK(P)) + 1
@@ -2639,7 +2998,7 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
             EVP_TLAST = T
             AG_QNEXT(P) = EVP_FREE
             EVP_FREE = P
-            IF (.NOT. IONLY) BND_RESID(B) = BND_RESID(B) - FI
+            IF (.NOT. IONLY) BND_RESID(B) = BND_RESID(B) - FIQ
           ELSEIF (SG_LSTART(B) == 0) THEN
              ! сквозной сегмент (проём нулевой длины): передача в следующую границу
              IEX = AG_XIT(P)
@@ -2647,11 +3006,11 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
              IF (NSG2 <= 0) CALL SHUTDOWN('ERROR: EVAC+ routing failure at pass-through segment')
              CALL EVP_QUEUE_APPEND(NSG2, P, AG_S(P), .FALSE.)
              HANDOFF = .TRUE.
-             BND_RESID(B) = BND_RESID(B) - FI
+             BND_RESID(B) = BND_RESID(B) - FIQ
          ELSE
             ! вход на первый сегмент участка: контроль свободного места
             K1 = SG_LSTART(B)
-            IF (REAL(LK_CNT(K1)+1,EB)*FI > EVP_ROOM_EPS*LK_B(K1)*LK_LEN(K1)) THEN
+            IF (REAL(LK_CNT(K1)+1,EB)*FIR > EVP_ROOM_EPS*LK_B(K1)*LK_LEN(K1)) THEN
                ! места нет: агент возвращается в голову очереди
                AG_QNEXT(P) = BND_QHEAD(B)
                IF (BND_QHEAD(B) == 0) BND_QTAIL(B) = P
@@ -2660,6 +3019,12 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
                EXIT
             ENDIF
               AG_STATE(P) = 0
+              IF (SG_KIND(B) >= EVP_KIND_ESCD) CALL EVP_ESC_SET_WALK(P, B)   ! R32
+              IF (AG_ROLE(P) == 1 .AND. AG_V(P) > 0._EB) THEN
+                 ! R32: остаток пути за границей переводится в остаток времени (скорость пары за границей иная)
+                 AG_TBUD(P) = AG_S(P)/AG_V(P)
+                 AG_S(P) = 0._EB
+              ENDIF
               OLDSG = LK_SEG(AG_LINK(P))
               AG_LINK(P) = K1
               AG_V(P) = 0._EB
@@ -2667,7 +3032,7 @@ SUBROUTINE EVP_BOUNDARY_SWEEP(T, HANDOFF, ITER)
               LK_FA(K1) = LK_FA(K1) + FI
               SG_NGONE(OLDSG) = SG_NGONE(OLDSG) + 1
               SG_NIN(B) = SG_NIN(B) + 1
-              BND_RESID(B) = BND_RESID(B) - FI
+              BND_RESID(B) = BND_RESID(B) - FIQ
          ENDIF
       ENDDO
       IF (BND_QHEAD(B) == 0) THEN
@@ -2711,6 +3076,7 @@ SUBROUTINE EVP_CROWD_EVENT(B, T, DISSOLVE)
          IK = 2
       ELSE
          IK = SG_KIND(B)
+         IF (IK >= EVP_KIND_ESCD) IK = 1
       ENDIF
        BND_QD(B) = EVP_QDMAX_OF(IK, SG_B(B))
        IF (EVP_DUMPS_OPEN .AND. EVP_OUTRUN) THEN
@@ -2732,7 +3098,7 @@ SUBROUTINE EVP_QUEUE_APPEND(NSG, I, OVER, COUNT_OUT)
 
     IF (COUNT_OUT) SG_NOUT(LK_SEG(AG_LINK(I))) = SG_NOUT(LK_SEG(AG_LINK(I))) + 1
     AG_STATE(I) = 1
-   AG_V(I) = 0._EB
+    IF (AG_ROLE(I) /= 1) AG_V(I) = 0._EB   ! R32: паре нужна скорость для точного момента прибытия
    AG_QNEXT(I) = 0
    IF (SG_LSTART(NSG) > 0) THEN
       AG_S(I) = MIN(OVER, LK_LEN(SG_LSTART(NSG)))
@@ -2819,7 +3185,7 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
    REAL(EB), INTENT(IN) :: T
    INTEGER, INTENT(IN) :: NM
    INTEGER :: I, N, NPLIM, IZERO, K, ISG
-   REAL(EB) :: ZAG, RR, XE, YE, TT
+   REAL(EB) :: ZAG, RR, XE, YE, TT, AW, AD, AH
    REAL(FB), ALLOCATABLE, DIMENSION(:) :: XP, YP, ZP
    REAL(FB), ALLOCATABLE, DIMENSION(:,:) :: AP
    INTEGER, ALLOCATABLE, DIMENSION(:) :: TA
@@ -2851,7 +3217,7 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
       XP(N) = REAL(LK_X0(K) + LK_UX(K)*AG_S(I) - LK_UY(K)*AG_LAT(I), FB)
       YP(N) = REAL(LK_Y0(K) + LK_UY(K)*AG_S(I) + LK_UX(K)*AG_LAT(I), FB)
       ISG = LK_SEG(K)
-      IF (SG_KIND(ISG) >= 3 .AND. SG_KIND(ISG) <= 6 .AND. SG_LEN(ISG) > 0._EB) THEN
+      IF (SG_KIND(ISG) >= 3 .AND. SG_KIND(ISG) <= EVP_KIND_ESCU .AND. SG_KIND(ISG) /= EVP_KIND_EXIT .AND. SG_LEN(ISG) > 0._EB) THEN
          ! Лестницы/пандусы (R29z9b): высота интерполируется по пути вдоль участка
          XE = LK_X0(K) + LK_UX(K)*AG_S(I) - LK_UY(K)*AG_LAT(I)
          YE = LK_Y0(K) + LK_UY(K)*AG_S(I) + LK_UX(K)*AG_LAT(I)
@@ -2865,9 +3231,20 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
       ! Угол ориентации аватара: направление звена, [0,360)
       AP(N,1) = REAL(MOD(ATAN2(LK_UY(K),LK_UX(K))*180._EB/EVP_PI + 360._EB, 360._EB), FB)
       RR = MAX(0.18_EB, SQRT(CLS(AG_CLASS(I))%F/EVP_PI))
-      AP(N,2) = REAL(2._EB*RR, FB)
-      AP(N,3) = REAL(2._EB*0.55_EB*RR, FB)
-      AP(N,4) = 1.75_FB
+      AW = 2._EB*RR; AD = 2._EB*0.55_EB*RR; AH = 1.75_EB
+      ! R32: типы различаются геометрией аватара (SPEC, разд. 5)
+      IF (AG_ROLE(I) == 2) THEN
+         AW = EVP_STR_W; AD = EVP_STR_L; AH = 0.3_EB          ! немобильной человек лежит
+      ELSEIF (AG_ROLE(I) == 1) THEN
+         IF (AG_RST(I) == EVP_RS_CARRY .OR. AG_RST(I) == EVP_RS_UNLOAD .OR. AG_RST(I) == EVP_RS_LOAD) THEN
+            AW = 0.6_EB; AD = EVP_STR_L; AH = 1.2_EB         ! пара с носилками
+         ELSE
+            AW = 0.8_EB; AD = 0.5_EB                          ! пара без носилок
+         ENDIF
+      ENDIF
+      AP(N,2) = REAL(AW, FB)
+      AP(N,3) = REAL(AD, FB)
+      AP(N,4) = REAL(AH, FB)
       TA(N) = AG_ID(I)
    ENDDO
 
@@ -2936,6 +3313,32 @@ SUBROUTINE EVAC_PLUS_INIT_DUMPS(TIN)
         WRITE(LU_EVPROT,'(A)') 'Time_s,Item,ID,N,D_m2m2,V_m_min,q_m_min,Width_m,Queue,Crowd,Passed_cum'
         EVP_TPROT = TIN
      ENDIF
+     IF (EVP_RESCUE) THEN
+        WRITE(LU_EVPOUT,'(/A)') ' Rescue module (order 1140, app. 2, cl. 12; R32)'
+        WRITE(LU_EVPOUT,'(A,I6,A,I6)') '   Immobile people / staff pairs: ',EVP_NIMM,' /',EVP_NPAIR
+        WRITE(LU_EVPOUT,'(A,F6.3)') '   T_load (cl. 12), min    : ',EVP_RTLOAD
+        IF (EVP_RTRIP) THEN
+           WRITE(LU_EVPOUT,'(A)') '   Trip limit (table P2.10): on'
+        ELSE
+           WRITE(LU_EVPOUT,'(A)') '   Trip limit (table P2.10): off'
+        ENDIF
+        IF (EVP_RORDER == 0) THEN
+           WRITE(LU_EVPOUT,'(A)') '   Assignment order       : NEAREST'
+        ELSE
+           WRITE(LU_EVPOUT,'(A)') '   Assignment order       : RANDOM (seeded)'
+        ENDIF
+        LU_EVPRSC = GET_FILE_NUMBER()
+        OPEN(LU_EVPRSC, FILE=TRIM(CHID)//'_evac_rescue.csv', FORM='FORMATTED', STATUS='REPLACE')
+        WRITE(LU_EVPRSC,'(A)') 'Name,Floor,Exit,IsDestination,Pair,T_start_to_immobile_s,T_arrive_immobile_s,T_loaded_s,T_delivered_s,'// &
+           'DistanceHorizontal,DistanceStairwayDown,DistanceStairwayUp,DistanceRampDown,DistanceRampUp,DistanceDoorway,'// &
+           'DistanceEscalatorDown,DistanceEscalatorUp,DoorwayCount'
+        LU_EVPSTF = GET_FILE_NUMBER()
+        OPEN(LU_EVPSTF, FILE=TRIM(CHID)//'_evac_staff.csv', FORM='FORMATTED', STATUS='REPLACE')
+        WRITE(LU_EVPSTF,'(A)') 'Staff,Immobile,Floor,Exit,T_depart_s,T_arrive_s,T_loaded_s,T_exit_reached_s,T_delivered_s,'// &
+           'GoDistanceHorizontal,GoDistanceStairwayDown,GoDistanceStairwayUp,GoDistanceRampDown,GoDistanceRampUp,GoDistanceDoorway,'// &
+           'GoDistanceEscalatorDown,GoDistanceEscalatorUp,CarryDistanceHorizontal,CarryDistanceStairwayDown,CarryDistanceStairwayUp,'// &
+           'CarryDistanceRampDown,CarryDistanceRampUp,CarryDistanceDoorway,CarryDistanceEscalatorDown,CarryDistanceEscalatorUp'
+     ENDIF
      EVP_DUMPS_OPEN = .TRUE.
   END SUBROUTINE EVAC_PLUS_INIT_DUMPS
 
@@ -3001,6 +3404,7 @@ SUBROUTINE EVP_PROTOCOL_WRITE(T)
           K = 2
        ELSE
           K = SG_KIND(B)
+         IF (K >= EVP_KIND_ESCD) K = 1
        ENDIF
        IF (BND_CROWD(B)) THEN
           QQ = EVP_QDMAX_OF(K, SG_B(B))
@@ -3062,6 +3466,8 @@ SUBROUTINE EVAC_PLUS_FINAL_STATS
           WRITE(LU_EVPOUT,'(A)') '   Batch incomplete: quantile not estimated'
        ENDIF
        WRITE(LU_EVPOUT,'(A,I8)') '   Single-run counters below refer to realization # ',EVP_BATCHRUN
+      IF (EVP_RESCUE .AND. EVP_RSND > 0) WRITE(LU_EVPOUT,'(A,F10.2,A,F10.2,A,F10.2)') &
+         '   t_rsp quantile / mean / max, s: ',EVP_RSQ,' /',EVP_RSMEAN,' /',EVP_RSMAX
     ENDIF
     IF (EVP_TLAST >= 0._EB) THEN
       WRITE(LU_EVPOUT,'(A,F10.2)') '   Last exit time, s: ',EVP_TLAST
@@ -3123,7 +3529,7 @@ SUBROUTINE EVAC_PLUS_FINAL_STATS
     ! Баланс численности по участкам: размещено + вошло − передано далее = на участке + эвакуировано
     NLIVE = 0
     DO I = 1, EVP_NAG
-       IF (AG_STATE(I) == 2) CYCLE
+       IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
        NLIVE(LK_SEG(AG_LINK(I))) = NLIVE(LK_SEG(AG_LINK(I))) + 1
     ENDDO
     WRITE(LU_EVPOUT,'(/A)') ' Segment balance (placed+entered-handed-over must equal on-segment+exited)'
@@ -3139,6 +3545,32 @@ SUBROUTINE EVAC_PLUS_FINAL_STATS
        CLOSE(LU_EVPROT)
        LU_EVPROT = 0
     ENDIF
+    IF (EVP_RESCUE) THEN
+       WRITE(LU_EVPOUT,'(/A)') ' Rescue summary (order 1140, app. 2, cl. 12)'
+       IF (EVP_RUNS > 1) WRITE(LU_EVPOUT,'(A)') '   Counters below refer to the last realization of the batch'
+       WRITE(LU_EVPOUT,'(A,I8,A,I8,A,I8,A,I8)') '   Immobile people / delivered / trips / staff pairs: ', &
+          EVP_NIMM,' /',EVP_NDELIV,' /',EVP_NASSIGN,' /',EVP_NPAIR
+       IF (EVP_RSP1 >= 0._EB) THEN
+          WRITE(LU_EVPOUT,'(A,F10.2,A,F8.3)') '   t_rsp (run 1), s / min    : ',EVP_RSP1,' /',EVP_RSP1/60._EB
+       ELSE
+          WRITE(LU_EVPOUT,'(A)') '   t_rsp (run 1), s / min    : not completed'
+       ENDIF
+       DO I = 1, EVP_NPAIR
+          WRITE(LU_EVPOUT,'(A,A,A,I8)') '   Pair ',TRIM(PR_ID(I)),': trips ',PR_NTRIP(I)
+          DO N = 1, EVP_NFLOOR
+             IF (PR_TRIPS(I,N) > 0) THEN
+                IF (EVP_RTRIP) THEN
+                   WRITE(LU_EVPOUT,'(A,I3,A,I6,A,I6)') '     floor ',N,': trips ',PR_TRIPS(I,N),'; limit ',EVP_TRIPLIM(N)
+                ELSE
+                   WRITE(LU_EVPOUT,'(A,I3,A,I6)') '     floor ',N,': trips ',PR_TRIPS(I,N)
+                ENDIF
+             ENDIF
+          ENDDO
+       ENDDO
+       IF (LU_EVPRSC > 0) CLOSE(LU_EVPRSC)
+       IF (LU_EVPSTF > 0) CLOSE(LU_EVPSTF)
+       LU_EVPRSC = 0; LU_EVPSTF = 0
+    ENDIF
     CLOSE(LU_EVPCSV)
     CLOSE(LU_EVPOUT)
     EVP_DUMPS_OPEN = .FALSE.
@@ -3153,7 +3585,7 @@ SUBROUTINE EVP_REFRESH_LINK_COUNTS
     LK_CNT = 0
     LK_FA = 0._EB
     DO I = 1, EVP_NAG
-       IF (AG_STATE(I) == 2) CYCLE
+       IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
        K = AG_LINK(I)
        LK_CNT(K) = LK_CNT(K) + 1
        LK_FA(K) = LK_FA(K) + CLS(AG_CLASS(I))%F
@@ -3176,6 +3608,8 @@ FUNCTION EVP_KIND_INDEX(KINDSTR) RESULT(IK)
    CASE ('STAIR_UP');   IK = 4
    CASE ('RAMP_DOWN');  IK = 5
    CASE ('RAMP_UP');    IK = 6
+    CASE ('ESCALATOR_DOWN'); IK = 8
+    CASE ('ESCALATOR_UP');   IK = 9
    CASE DEFAULT
       WRITE(MESSAGE,'(A,A)') 'ERROR: unknown EVSG/EVCP KIND: ',TRIM(KINDSTR)
       CALL SHUTDOWN(MESSAGE)
@@ -3205,6 +3639,8 @@ FUNCTION EVP_CLASS_LOOKUP(CLSSTR) RESULT(IC)
    CASE ('M1G');  IC = 14
    CASE ('M1B');  IC = 15
    CASE ('M2S');  IC = 16
+    CASE ('STAFF');    IC = 17
+    CASE ('STRETCHER'); IC = 18
    CASE DEFAULT
       ! пользовательские классы (&EVCP DEFINE=.TRUE., R31)
       IC = 0
@@ -3228,6 +3664,812 @@ FUNCTION EVP_CLASS_INDEX(CLSSTR) RESULT(IC)
       CALL SHUTDOWN(MESSAGE)
    ENDIF
 END FUNCTION EVP_CLASS_INDEX
+
+
+! ---------------------------------------------------------------------------
+! R32: модуль спасения немобильных людей на носилках (SPEC_EVAC_PLUS_RESCUE.md)
+! ---------------------------------------------------------------------------
+
+! Счётчик длины по виду пути: 1-6 и 8/9 напрямую, прочее (выход 7) — в 7 (не используется)
+FUNCTION EVP_DKIND(IK) RESULT(IDK)
+   INTEGER, INTENT(IN) :: IK
+   INTEGER :: IDK
+   IDK = MIN(MAX(IK, 1), EVP_NDK)
+END FUNCTION EVP_DKIND
+
+
+! Скорость агента I на звене K при плотности DD (м/с). Виды пути 1-6 и проём —
+! штатная EVP_SPEED (в WANDER со случайной составляющей), эскалатор (8/9) —
+! движущееся полотно: стоящий — V_BELT, идущий — V_ходьбы + V_BELT (WITH) или
+! V_ходьбы - V_BELT (AGAINST, не менее 0); скорости приведены к горизонтальной
+! проекции множителем L_план/L_наклон (SPEC, 4.4, A4)
+FUNCTION EVP_AGENT_SPEED(I, K, DD) RESULT(V)
+   INTEGER, INTENT(IN) :: I, K
+   REAL(EB), INTENT(IN) :: DD
+   REAL(EB) :: V, VB, KS, VW
+   INTEGER :: S
+   IF (LK_KIND(K) < EVP_KIND_ESCD) THEN
+      IF (EVP_MODE == 1) THEN
+         V = EVP_SPEED(AG_CLASS(I), LK_KIND(K), DD, LK_B(K), DISP=.TRUE.)
+      ELSE
+         V = EVP_SPEED(AG_CLASS(I), LK_KIND(K), DD, LK_B(K))
+      ENDIF
+      RETURN
+   ENDIF
+   S = LK_SEG(K)
+   KS = 1._EB
+   IF (SG_LEN(S) > 0._EB) KS = SG_LEN(S)/SQRT(SG_LEN(S)**2 + (SG_Z2(S)-SG_Z(S))**2)
+   VB = SG_VBELT(S)*KS
+   IF (AG_WALK(I) == 0) THEN
+      V = VB
+   ELSE
+      VW = EVP_SPEED(AG_CLASS(I), 1, DD, LK_B(K))*KS
+      IF (SG_EDIR(S) > 0) THEN
+         V = VW + VB
+      ELSE
+         V = MAX(VW - VB, 0._EB)
+      ENDIF
+   ENDIF
+END FUNCTION EVP_AGENT_SPEED
+
+
+! Признак идущего по эскалатору B для агента P: FIXED — детерминированно по метке,
+! WANDER — случайно; при WALK_FRACTION = 0 генератор не используется
+SUBROUTINE EVP_ESC_SET_WALK(P, B)
+   INTEGER, INTENT(IN) :: P, B
+   REAL(EB) :: RR
+   AG_WALK(P) = 0
+   IF (SG_WFRAC(B) >= 1._EB) THEN
+      AG_WALK(P) = 1
+      RETURN
+   ENDIF
+   IF (SG_WFRAC(B) <= 0._EB) RETURN
+   IF (EVP_MODE == 1) THEN
+      CALL RANDOM_NUMBER(RR)
+      IF (RR < SG_WFRAC(B)) AG_WALK(P) = 1
+   ELSE
+      IF (MOD(AG_ID(P)*7919 + 104729, 1000) < NINT(SG_WFRAC(B)*1000._EB)) AG_WALK(P) = 1
+   ENDIF
+END SUBROUTINE EVP_ESC_SET_WALK
+
+
+! Скорость персонала (рейсовый движок) на звене K: класс STAFF, плотность —
+! балансная звена (A2), без случайной составляющей; эскалатор — горизонтальная
+! скорость шага плюс полотно (пустые носилки несут шагом)
+! Вид пути с учётом направления движения персонала: назад по лестнице/пандусу/
+! эскалатору «вниз» — это движение вверх (коды меняются местами)
+FUNCTION EVP_KDIR(IK, REV) RESULT(KD)
+   INTEGER, INTENT(IN) :: IK
+   LOGICAL, INTENT(IN) :: REV
+   INTEGER :: KD
+   KD = IK
+   IF (REV) THEN
+      SELECT CASE (IK)
+      CASE (3); KD = 4
+      CASE (4); KD = 3
+      CASE (5); KD = 6
+      CASE (6); KD = 5
+      CASE (8); KD = 9
+      CASE (9); KD = 8
+      END SELECT
+   ENDIF
+END FUNCTION EVP_KDIR
+
+
+! Скорость персонала (рейсовый движок) на звене K в направлении DIRN (+1 — по ходу
+! участка, -1 — против): класс STAFF, плотность — балансная звена (A2), без случайной
+! составляющей; эскалатор — горизонтальная скорость шага плюс полотно (пустые носилки
+! несут шагом), вид пути — по фактическому направлению
+FUNCTION EVP_RESCUE_SPEED(I, K, DIRN) RESULT(V)
+   INTEGER, INTENT(IN) :: I, K, DIRN
+   REAL(EB) :: V, DD, VB, KS, VW
+   INTEGER :: IK, S, IKD
+   IK = LK_KIND(K)
+   IKD = EVP_KDIR(IK, DIRN < 0)
+   DD = 0._EB
+   ! плотность звена для пары — без площади самих пар и их немобильных (EVP_RFA, фаза 4)
+   IF (LK_LEN(K) > 0._EB) DD = MAX(LK_FA(K) - EVP_RFA(K), 0._EB)/(LK_B(K)*LK_LEN(K))/CLS(AG_CLASS(I))%F
+   IF (IK < EVP_KIND_ESCD) THEN
+      V = EVP_SPEED(AG_CLASS(I), IKD, DD, LK_B(K))
+      RETURN
+   ENDIF
+   S = LK_SEG(K)
+   KS = 1._EB
+   IF (SG_LEN(S) > 0._EB) KS = SG_LEN(S)/SQRT(SG_LEN(S)**2 + (SG_Z2(S)-SG_Z(S))**2)
+   VW = EVP_SPEED(AG_CLASS(I), 1, DD, LK_B(K))*KS
+   VB = SG_VBELT(S)*KS
+   IF ((SG_EDIR(S) > 0) .EQV. (DIRN > 0)) THEN
+      V = VW + VB
+   ELSE
+      V = MAX(VW - VB, 0._EB)
+   ENDIF
+END FUNCTION EVP_RESCUE_SPEED
+
+
+! Позиция на графе путей по XB (точка или прямоугольник): прямоугольник —
+! точка на доле FRAC покрытия звеньев, точка — ближайшая точка звена (проекция).
+! KOUT = 0 — покрытие пусто
+SUBROUTINE EVP_RESCUE_LOCATE(X1, X2, Y1, Y2, FRAC, KOUT, SOUT)
+   REAL(EB), INTENT(IN) :: X1, X2, Y1, Y2, FRAC
+   INTEGER, INTENT(OUT) :: KOUT
+   REAL(EB), INTENT(OUT) :: SOUT
+   INTEGER :: K
+   REAL(EB) :: T0, T1, LCOV, ACC, TG, DX, DY, PX, PY, D2, D2MIN, TT
+   LOGICAL :: POINT
+   POINT = (X2-X1 < 0.01_EB .AND. Y2-Y1 < 0.01_EB)
+   KOUT = 0; SOUT = 0._EB
+   IF (.NOT. POINT) THEN
+      LCOV = 0._EB
+      DO K = 1, EVP_NLK
+         CALL EVP_CLIP_LINK(K, X1, X2, Y1, Y2, T0, T1)
+         IF (T1 > T0) LCOV = LCOV + (T1-T0)*LK_LEN(K)
+      ENDDO
+      IF (LCOV < 0.01_EB) RETURN
+      ACC = 0._EB
+      TG = FRAC*LCOV
+      DO K = 1, EVP_NLK
+         CALL EVP_CLIP_LINK(K, X1, X2, Y1, Y2, T0, T1)
+         IF (T1 <= T0) CYCLE
+         IF (ACC + (T1-T0)*LK_LEN(K) >= TG) THEN
+            KOUT = K; SOUT = T0*LK_LEN(K) + (TG-ACC)
+            RETURN
+         ENDIF
+         ACC = ACC + (T1-T0)*LK_LEN(K)
+      ENDDO
+      RETURN
+   ENDIF
+   PX = X1; PY = Y1
+   D2MIN = HUGE(1._EB)
+   DO K = 1, EVP_NLK
+      DX = LK_UX(K)*LK_LEN(K); DY = LK_UY(K)*LK_LEN(K)
+      TT = 0._EB
+      IF (LK_LEN(K) > 0._EB) TT = ((PX-LK_X0(K))*DX + (PY-LK_Y0(K))*DY)/LK_LEN(K)**2
+      TT = MIN(1._EB, MAX(0._EB, TT))
+      D2 = (LK_X0(K)+TT*DX-PX)**2 + (LK_Y0(K)+TT*DY-PY)**2
+      IF (D2 < D2MIN) THEN
+         D2MIN = D2; KOUT = K; SOUT = TT*LK_LEN(K)
+      ENDIF
+   ENDDO
+END SUBROUTINE EVP_RESCUE_LOCATE
+
+
+! Слот агента модуля спасения: ROLE 1 — пара персонала (состояние 3, IDLE),
+! ROLE 2 — немобильной человек (состояние 5); генератор не используется
+SUBROUTINE EVP_ADD_RESCUE_AGENT(K, SLOC, IC, ROLE, T, ISLOT)
+   INTEGER, INTENT(IN) :: K, IC, ROLE
+   REAL(EB), INTENT(IN) :: SLOC, T
+   INTEGER, INTENT(OUT) :: ISLOT
+   IF (EVP_FREE == 0) CALL SHUTDOWN('ERROR: EVAC+ agent capacity exceeded')
+   ISLOT = EVP_FREE
+   EVP_FREE = AG_QNEXT(ISLOT)
+   AG_LINK(ISLOT) = K
+   AG_S(ISLOT) = MIN(MAX(SLOC, 0._EB), LK_LEN(K))
+   AG_LAT(ISLOT) = 0._EB
+   AG_CLASS(ISLOT) = IC
+   AG_XIT(ISLOT) = 1
+   AG_STATE(ISLOT) = 3
+   AG_ROLE(ISLOT) = ROLE
+   AG_RST(ISLOT) = EVP_RS_IDLE
+   AG_TRG(ISLOT) = 0
+   AG_WALK(ISLOT) = 0
+   AG_V(ISLOT) = 0._EB
+   AG_TOUT(ISLOT) = -1._EB
+   AG_TW(ISLOT) = 0._EB
+   AG_DIS(ISLOT) = 0
+   AG_QNEXT(ISLOT) = 0
+   AG_PEND(ISLOT) = 0
+   AG_TBUD(ISLOT) = 0._EB
+   AG_TEV(ISLOT) = T
+   IF (ROLE == 2) AG_STATE(ISLOT) = 5
+   IF (ROLE == 1) SG_NPLACE(LK_SEG(K)) = SG_NPLACE(LK_SEG(K)) + 1
+   EVP_ILABEL = EVP_ILABEL + 1
+   AG_ID(ISLOT) = EVP_ILABEL
+   EVP_NALIVE = EVP_NALIVE + 1
+END SUBROUTINE EVP_ADD_RESCUE_AGENT
+
+
+! Случайный порядок немобильных (приоритет перестановки IMM_PRT, R32)
+SUBROUTINE EVP_RESCUE_PERM
+   INTEGER :: M, J, T
+   REAL(EB) :: RR
+   DO M = EVP_NIMM, 2, -1
+      CALL RANDOM_NUMBER(RR)
+      J = 1 + INT(RR*REAL(M,EB))
+      IF (J > M) J = M
+      T = IMM_PRT(M); IMM_PRT(M) = IMM_PRT(J); IMM_PRT(J) = T
+   ENDDO
+END SUBROUTINE EVP_RESCUE_PERM
+
+
+! Размещение немобильных людей и пар персонала на начало прогона
+SUBROUTINE EVP_RESCUE_PLACE
+   INTEGER :: M, IP, K, S, ISLOT, NN, IG
+   REAL(EB) :: SLOC, ZG, FRAC, DSEG
+   IF (.NOT. EVP_RESCUE) RETURN
+   EVP_NDELIV = 0; EVP_NASSIGN = 0; EVP_RSPRUN = -1._EB
+   IF (EVP_NIMM > 0) THEN
+      IMM_AGT = 0; IMM_PAIR = 0; IMM_T0 = -1._EB; IMM_TARR = -1._EB; IMM_TLOAD = -1._EB; IMM_TDEL = -1._EB; IMM_TEXIT = -1._EB
+      IMM_CAD = 0._EB; IMM_NDOOR = 0; IMM_EXIT = 0
+      DO M = 1, EVP_NIMM
+         IMM_IX(M) = 0
+         IF (TRIM(IMM_EXID(M)) /= 'null') THEN
+            DO K = 1, EVP_NEX
+               IF (TRIM(IMM_EXID(M)) == TRIM(EX_ID(K))) IMM_IX(M) = K
+            ENDDO
+            IF (IMM_IX(M) == 0) CALL SHUTDOWN('ERROR: EVIM: unknown EXIT_ID '//TRIM(IMM_EXID(M)))
+         ENDIF
+      ENDDO
+   ENDIF
+   IF (EVP_NPAIR > 0) THEN
+      PR_AGT = 0; PR_NPATH = 0; PR_IPATH = 0; PR_TRIPS = 0; PR_NTRIP = 0; PR_GOD = 0._EB; PR_GODOOR = 0
+   ENDIF
+   IF (EVP_RORDER == 1 .AND. EVP_NIMM > 1) CALL EVP_RESCUE_PERM
+   DO M = 1, EVP_NIMM
+      NN = 1
+      DO K = 1, M-1
+         IF (IMM_GRP(K) == IMM_GRP(M)) NN = NN + 1
+      ENDDO
+      FRAC = 0.5_EB
+      IF (IMM_NG(M) > 1) FRAC = (REAL(NN,EB)-0.5_EB)/REAL(IMM_NG(M),EB)
+      CALL EVP_RESCUE_LOCATE(IMM_X1(M), IMM_X2(M), IMM_Y1(M), IMM_Y2(M), FRAC, K, SLOC)
+      IF (K == 0) CALL SHUTDOWN('ERROR: EVIM '//TRIM(IMM_ID(M))//': XB covers no segment link')
+      S = LK_SEG(K)
+      IF (SG_KIND(S) == EVP_KIND_EXIT) CALL SHUTDOWN('ERROR: EVIM: an immobile person cannot be placed on an exit')
+      IF (IMM_FLOOR(M) <= 0) THEN
+         DSEG = REAL(K - SG_LSTART(S),EB)*LK_LEN(K) + SLOC
+         ZG = SG_Z(S)
+         IF (SG_LEN(S) > 0._EB) ZG = SG_Z(S) + (SG_Z2(S)-SG_Z(S))*DSEG/SG_LEN(S)
+         IMM_FLOOR(M) = MAX(1, INT(ZG/EVP_RFLOORH) + 1)
+         WRITE(LU_ERR,'(A,A,A,I0)') 'WARNING: EVIM ',TRIM(IMM_ID(M)),': FLOOR not set, derived from z: floor ',IMM_FLOOR(M)
+      ENDIF
+      CALL EVP_ADD_RESCUE_AGENT(K, SLOC, IMM_IC(M), 2, T_BEGIN, ISLOT)
+      IMM_AGT(M) = ISLOT
+      AG_IMM(IMM_AGT(M)) = M
+   ENDDO
+   DO IP = 1, EVP_NPAIR
+      NN = 1
+      DO K = 1, IP-1
+         IF (PR_GRP(K) == PR_GRP(IP)) NN = NN + 1
+      ENDDO
+      FRAC = 0.5_EB
+      IF (PR_NG(IP) > 1) FRAC = (REAL(NN,EB)-0.5_EB)/REAL(PR_NG(IP),EB)
+      CALL EVP_RESCUE_LOCATE(PR_X1(IP), PR_X2(IP), PR_Y1(IP), PR_Y2(IP), FRAC, K, SLOC)
+      IF (K == 0) CALL SHUTDOWN('ERROR: EVPS '//TRIM(PR_ID(IP))//': XB covers no segment link')
+      CALL EVP_ADD_RESCUE_AGENT(K, SLOC, PR_IC(IP), 1, PR_TREADY(IP), ISLOT)
+      PR_AGT(IP) = ISLOT
+      IG = 0
+   ENDDO
+END SUBROUTINE EVP_RESCUE_PLACE
+
+
+! Длины маршрута пары IP по видам пути от её позиции до немобильной (по списку узлов)
+! Длины маршрута пары IP по видам пути от её позиции до немобильной (по списку
+! узлов); вид пути — по фактическому направлению движения (назад по «лестнице вниз» —
+! лестница вверх)
+SUBROUTINE EVP_RESCUE_PATHLEN(IP, DK9, NDOOR)
+   INTEGER, INTENT(IN) :: IP
+   REAL(EB), INTENT(INOUT) :: DK9(EVP_NDK)
+   INTEGER, INTENT(OUT) :: NDOOR
+   INTEGER :: I, KH, S, SP, U, M, KD, KI
+   REAL(EB) :: P, L, PIMM
+   LOGICAL :: REV
+   I = PR_AGT(IP)
+   M = AG_TRG(I)
+   SP = LK_SEG(AG_LINK(I))
+   P = REAL(AG_LINK(I) - SG_LSTART(SP),EB)*LK_LEN(AG_LINK(I)) + AG_S(I)
+   KI = AG_LINK(IMM_AGT(M))
+   PIMM = REAL(KI - SG_LSTART(LK_SEG(KI)),EB)*LK_LEN(KI) + AG_S(IMM_AGT(M))
+   NDOOR = 0
+   IF (PR_NPATH(IP) == 1) THEN
+      KD = EVP_KDIR(SG_KIND(SP), PIMM < P)
+      DK9(KD) = DK9(KD) + ABS(PIMM - P)
+      RETURN
+   ENDIF
+   DO KH = 1, PR_NPATH(IP)
+      U = PR_PATH(KH,IP)
+      S = (U+1)/2
+      IF (S /= SP) THEN
+         IF (SG_KIND(S) == 2) NDOOR = NDOOR + 1
+         SP = S
+         P = 0._EB
+         IF (MOD(U,2) == 0) P = SG_LEN(S)
+      ELSE
+         REV = (MOD(U,2) == 1)
+         L = SG_LEN(S) - P
+         IF (REV) L = P
+         KD = EVP_KDIR(SG_KIND(S), REV)
+         DK9(KD) = DK9(KD) + L
+         P = SG_LEN(S)
+         IF (REV) P = 0._EB
+      ENDIF
+   ENDDO
+   ! последний участок: от узла P к цели
+   REV = (P > PIMM)
+   KD = EVP_KDIR(SG_KIND(SP), REV)
+   DK9(KD) = DK9(KD) + ABS(PIMM - P)
+END SUBROUTINE EVP_RESCUE_PATHLEN
+
+
+! Длины переноски от немобильной M до выхода IEX по видам пути (маршрут EVP_NH)
+SUBROUTINE EVP_RESCUE_CARRYLEN(M, IEX, NDOOR)
+   INTEGER, INTENT(IN) :: M, IEX
+   INTEGER, INTENT(OUT) :: NDOOR
+   INTEGER :: S, KH, KD, KI
+   REAL(EB) :: P
+   KI = AG_LINK(IMM_AGT(M))
+   S = LK_SEG(KI)
+   P = REAL(KI - SG_LSTART(S),EB)*LK_LEN(KI) + AG_S(IMM_AGT(M))
+   NDOOR = 0
+   KD = EVP_DKIND(SG_KIND(S))
+   IMM_CAD(KD,M) = IMM_CAD(KD,M) + SG_LEN(S) - P
+   DO KH = 1, EVP_NSGTOT + 1
+      IF (SG_KIND(S) == EVP_KIND_EXIT) RETURN
+      S = EVP_NH(S, IEX)
+      IF (S <= 0) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: routing failure on the carry route')
+      IF (SG_KIND(S) == 2) NDOOR = NDOOR + 1
+      KD = EVP_DKIND(SG_KIND(S))
+      IMM_CAD(KD,M) = IMM_CAD(KD,M) + SG_LEN(S)
+   ENDDO
+   CALL SHUTDOWN('ERROR: EVAC+ RESCUE: carry route loop')
+END SUBROUTINE EVP_RESCUE_CARRYLEN
+
+
+! Назначение рейса свободной паре IP: кратчайшие пути (Дейкстра) от позиции пары
+! по неориентированному графу (узлы 2S-1 — начало участка, 2S — конец), выбор
+! немобильной (NEAREST — ближайшая, RANDOM — первая по приоритету перестановки),
+! проверка лимита табл. П2.10, список узлов маршрута и длины по видам пути
+SUBROUTINE EVP_RESCUE_ASSIGN(IP, OK)
+   INTEGER, INTENT(IN) :: IP
+   LOGICAL, INTENT(OUT) :: OK
+   INTEGER :: I, M, MBEST, S, U, V, J, T, NPATH, NN, KH, KI, NSP
+   REAL(EB) :: DU, ALT, SPOS, DBEST, DISTM, PIMM
+   REAL(EB), ALLOCATABLE :: DIST(:)
+   INTEGER, ALLOCATABLE :: PREV(:), PATH(:)
+   LOGICAL, ALLOCATABLE :: DONEN(:)
+   OK = .FALSE.
+   MBEST = 0
+   DO M = 1, EVP_NIMM
+      IF (IMM_PAIR(M) == 0) THEN
+         MBEST = M
+         EXIT
+      ENDIF
+   ENDDO
+   IF (MBEST == 0) RETURN
+   I = PR_AGT(IP)
+   NN = 2*EVP_NSGTOT
+   ALLOCATE(DIST(NN), PREV(NN), DONEN(NN), PATH(NN+1))
+   DIST = HUGE(1._EB); PREV = 0; DONEN = .FALSE.
+   NSP = LK_SEG(AG_LINK(I)); SPOS = AG_S(I)
+   DIST(2*NSP-1) = SPOS
+   DIST(2*NSP) = SG_LEN(NSP) - SPOS
+   DO U = 1, NN
+      V = 0; DU = HUGE(1._EB)
+      DO J = 1, NN
+         IF (.NOT. DONEN(J) .AND. DIST(J) < DU) THEN
+            DU = DIST(J); V = J
+         ENDIF
+      ENDDO
+      IF (V == 0) EXIT
+      DONEN(V) = .TRUE.
+      S = (V+1)/2
+      IF (MOD(V,2) == 1) THEN
+         ! начало участка S: конец того же участка и концы предшественников
+         ALT = DU + SG_LEN(S)
+         IF (ALT < DIST(2*S)) THEN
+            DIST(2*S) = ALT; PREV(2*S) = V
+         ENDIF
+         DO J = 1, SG_NPRE(S)
+            T = SG_PRE(S,J)
+            IF (DU < DIST(2*T)) THEN
+               DIST(2*T) = DU; PREV(2*T) = V
+            ENDIF
+         ENDDO
+      ELSE
+         ! конец участка S: начало того же участка и начала последователей
+         ALT = DU + SG_LEN(S)
+         IF (ALT < DIST(2*S-1)) THEN
+            DIST(2*S-1) = ALT; PREV(2*S-1) = V
+         ENDIF
+         DO J = 1, 2
+            T = SG_NXT(S,J)
+            IF (T == 0) CYCLE
+            IF (DU < DIST(2*T-1)) THEN
+               DIST(2*T-1) = DU; PREV(2*T-1) = V
+            ENDIF
+         ENDDO
+      ENDIF
+   ENDDO
+   ! выбор немобильной
+   DBEST = HUGE(1._EB); MBEST = 0
+   DO M = 1, EVP_NIMM
+      IF (IMM_PAIR(M) /= 0) CYCLE
+      KI = AG_LINK(IMM_AGT(M)); S = LK_SEG(KI)
+      SPOS = AG_S(IMM_AGT(M))
+      DISTM = MIN(DIST(2*S-1) + SPOS, DIST(2*S) + SG_LEN(S) - SPOS)
+      IF (S == NSP) DISTM = ABS(SPOS - AG_S(I))
+      IF (EVP_RORDER == 1) DISTM = REAL(IMM_PRT(M),EB) + 0.001_EB*DISTM
+      IF (DISTM < DBEST) THEN
+         DBEST = DISTM; MBEST = M
+      ENDIF
+   ENDDO
+   IF (MBEST == 0) THEN
+      DEALLOCATE(DIST, PREV, DONEN, PATH)
+      RETURN
+   ENDIF
+   M = MBEST
+   KI = AG_LINK(IMM_AGT(M)); S = LK_SEG(KI)
+   PIMM = REAL(KI - SG_LSTART(S),EB)*LK_LEN(KI) + AG_S(IMM_AGT(M))
+   ! восстановление пути от немобильной к паре
+   NPATH = 0
+   IF (S == NSP) THEN
+      NPATH = 1
+      IF (PIMM >= AG_S(I) + REAL(AG_LINK(I) - SG_LSTART(NSP),EB)*LK_LEN(AG_LINK(I))) THEN
+         PATH(1) = 2*S
+      ELSE
+         PATH(1) = 2*S-1
+      ENDIF
+   ELSE
+      U = 2*S-1; DU = DIST(2*S-1) + PIMM
+      IF (DIST(2*S) + SG_LEN(S) - PIMM < DU) THEN
+         U = 2*S; DU = DIST(2*S) + SG_LEN(S) - PIMM
+      ENDIF
+      IF (DU >= HUGE(1._EB)) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: no route from a staff pair to an immobile person')
+      V = U
+      DO WHILE (V /= 0 .AND. NPATH <= NN)
+         NPATH = NPATH + 1
+         PATH(NPATH) = V
+         V = PREV(V)
+      ENDDO
+      DO KH = 1, NPATH/2
+         T = PATH(KH); PATH(KH) = PATH(NPATH+1-KH); PATH(NPATH+1-KH) = T
+      ENDDO
+   ENDIF
+   ! лимит рейсов (табл. П2.10)
+   KH = IMM_FLOOR(M)
+   IF (EVP_RTRIP) THEN
+      IF (PR_TRIPS(IP,KH) + 1 > EVP_TRIPLIM(KH)) THEN
+         WRITE(MESSAGE,'(A,A,A,I0,A)') 'ERROR: EVAC+ RESCUE: pair ',TRIM(PR_ID(IP)),' exceeds trip limit (floor ',KH,', table P2.10)'
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+   ENDIF
+   PR_TRIPS(IP,KH) = PR_TRIPS(IP,KH) + 1
+   PR_NTRIP(IP) = PR_NTRIP(IP) + 1
+   IMM_PAIR(M) = IP
+   EVP_NASSIGN = EVP_NASSIGN + 1
+   AG_TRG(I) = M
+   PR_NPATH(IP) = NPATH; PR_IPATH(IP) = 1
+   PR_PATH(1:NPATH,IP) = PATH(1:NPATH)
+   PR_GOD(:,IP) = 0._EB
+   CALL EVP_RESCUE_PATHLEN(IP, PR_GOD(1,IP), PR_GODOOR(IP))
+   DEALLOCATE(DIST, PREV, DONEN, PATH)
+   OK = .TRUE.
+END SUBROUTINE EVP_RESCUE_ASSIGN
+
+
+! Движение пары IP по маршруту за время TAU (с): скорость по звеньям с учётом
+! плотности звена, точные моменты пересечения звеньев, узлов и цели; ARRIV —
+! пара достигла немобильной, TAU — остаток времени после прибытия
+! Движение пары IP по маршруту за время TAU (с): скорость по звеньям с учётом
+! плотности звена и направления, точные моменты пересечения звеньев, узлов и цели;
+! ARRIV — пара достигла немобильной, TAU — остаток времени после прибытия
+SUBROUTINE EVP_RESCUE_MOVE(IP, T, TAU, ARRIV)
+   INTEGER, INTENT(IN) :: IP
+   REAL(EB), INTENT(IN) :: T
+   REAL(EB), INTENT(INOUT) :: TAU
+   LOGICAL, INTENT(OUT) :: ARRIV
+   INTEGER :: I, M, K, S, U, UN, KHOP, KFROM, KL, SGNEW, KI, SI, DIRN
+   REAL(EB) :: SPOS, V, DTLEG, DSEG, DIMM
+   I = PR_AGT(IP); M = AG_TRG(I)
+   ARRIV = .FALSE.
+   IF (TAU <= 0._EB) RETURN
+   K = AG_LINK(I); SPOS = AG_S(I)
+   KI = AG_LINK(IMM_AGT(M)); SI = LK_SEG(KI)
+   DIMM = REAL(KI - SG_LSTART(SI),EB)*LK_LEN(KI) + AG_S(IMM_AGT(M))
+   S = LK_SEG(K); KFROM = SG_LSTART(S)
+   DSEG = REAL(K - KFROM,EB)*LK_LEN(K) + SPOS
+   DO KHOP = 1, 8*EVP_NSGTOT + 8
+      S = LK_SEG(K); KFROM = SG_LSTART(S)
+      IF (S == SI) THEN
+         ! цель в текущем участке: направление — к цели
+         DIRN = 1
+         IF (DIMM < DSEG) DIRN = -1
+         V = EVP_RESCUE_SPEED(I, K, DIRN)
+         AG_V(I) = V
+         IF (V <= 0._EB) EXIT
+         DTLEG = ABS(DIMM - DSEG)/V
+         IF (DTLEG <= TAU + 1.E-12_EB) THEN
+            TAU = TAU - DTLEG
+            DSEG = DIMM
+            ARRIV = .TRUE.
+            EXIT
+         ENDIF
+         DSEG = DSEG + DIRN*V*TAU
+         TAU = 0._EB
+         EXIT
+      ENDIF
+      ! узел маршрута: конец участка (чётный, вперёд) или начало (нечётный, назад)
+      IF (PR_IPATH(IP) > PR_NPATH(IP)) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: path exhausted before the target')
+      U = PR_PATH(PR_IPATH(IP),IP)
+      IF (MOD(U,2) == 0) THEN
+         DIRN = 1
+      ELSE
+         DIRN = -1
+      ENDIF
+      V = EVP_RESCUE_SPEED(I, K, DIRN)
+      AG_V(I) = V
+      IF (V <= 0._EB) EXIT
+      SPOS = DSEG - REAL(K - KFROM,EB)*LK_LEN(K)
+      IF (DIRN > 0) THEN
+         DTLEG = (LK_LEN(K) - SPOS)/V
+      ELSE
+         DTLEG = SPOS/V
+      ENDIF
+      IF (T > 52.75_EB .AND. T < 53.0_EB .OR. T > 61.0_EB .AND. T < 61.3_EB) WRITE(*,'(A,4F12.6,2I6)') 'DBG_NODE T TAU SPOS V DTLEG K U', T, TAU, SPOS, V, DTLEG, K, U
+      IF (DTLEG > TAU) THEN
+         DSEG = DSEG + DIRN*V*TAU
+         TAU = 0._EB
+         EXIT
+      ENDIF
+      TAU = TAU - DTLEG
+      IF (DIRN > 0) THEN
+         DSEG = DSEG + (LK_LEN(K) - SPOS)
+         IF (.NOT. LK_LAST(K)) THEN
+            K = K + 1
+            CYCLE
+         ENDIF
+      ELSE
+         DSEG = DSEG - SPOS
+         IF (K > KFROM) THEN
+            K = K - 1
+            CYCLE
+         ENDIF
+      ENDIF
+      ! узел U достигнут: переход к следующему узлу (через звенья нулевой длины — проёмы)
+      PR_IPATH(IP) = PR_IPATH(IP) + 1
+      IF (PR_IPATH(IP) > PR_NPATH(IP)) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: path exhausted at a node')
+      UN = PR_PATH(PR_IPATH(IP),IP)
+      SGNEW = (UN+1)/2
+      IF (SGNEW /= S .AND. SG_LSTART(S) > 0 .AND. SG_LSTART(SGNEW) > 0) THEN
+         SG_NGONE(S) = SG_NGONE(S) + 1
+         SG_NIN(SGNEW) = SG_NIN(SGNEW) + 1
+      ENDIF
+      IF (SG_LSTART(SGNEW) == 0) THEN
+         ! проём: следующий узел — другой конец проёма, затем участок за ним
+         PR_IPATH(IP) = PR_IPATH(IP) + 1
+         IF (PR_IPATH(IP) > PR_NPATH(IP)) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: path exhausted in a doorway')
+         UN = PR_PATH(PR_IPATH(IP),IP)
+         SGNEW = (UN+1)/2
+         IF (SG_LSTART(SGNEW) == 0) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: consecutive zero-length segments on a staff route')
+         PR_IPATH(IP) = PR_IPATH(IP) + 1
+         IF (PR_IPATH(IP) > PR_NPATH(IP)) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: path ends in a doorway')
+         UN = PR_PATH(PR_IPATH(IP),IP)
+         SGNEW = (UN+1)/2
+         IF (SG_LSTART(SGNEW) == 0) CALL SHUTDOWN('ERROR: EVAC+ RESCUE: consecutive zero-length segments on a staff route')
+         SG_NIN(SGNEW) = SG_NIN(SGNEW) + 1
+      ENDIF
+      ! позиция в новом участке — у достигнутого узла; следующий шаг — к следующему узлу
+      PR_IPATH(IP) = PR_IPATH(IP) + 1
+      IF (MOD(UN,2) == 0) THEN
+         K = SG_LSTART(SGNEW) + SG_NLINK(SGNEW) - 1
+         DSEG = SG_LEN(SGNEW)
+      ELSE
+         K = SG_LSTART(SGNEW)
+         DSEG = 0._EB
+      ENDIF
+   ENDDO
+   ! запись позиции
+   S = LK_SEG(K); KFROM = SG_LSTART(S)
+   KL = KFROM + MIN(INT(DSEG/LK_LEN(K)), SG_NLINK(S)-1)
+   KL = MAX(KL, KFROM)
+   SPOS = DSEG - REAL(KL - KFROM,EB)*LK_LEN(KL)
+   SPOS = MIN(MAX(SPOS, 0._EB), LK_LEN(KL))
+   AG_LINK(I) = KL
+   AG_S(I) = SPOS
+   EVP_WSV(1,KL) = EVP_WSV(1,KL) + AG_V(I)
+   EVP_WSFV(1,KL) = EVP_WSFV(1,KL) + CLS(AG_CLASS(I))%F*AG_V(I)
+END SUBROUTINE EVP_RESCUE_MOVE
+
+
+! Пара с носилками достигла выхода (граница проходится без лимита, A9):
+! перекладывание T_LOAD от точного момента прибытия T - OVER/V
+SUBROUTINE EVP_RESCUE_DELIVER(P, T)
+   INTEGER, INTENT(IN) :: P
+   REAL(EB), INTENT(IN) :: T
+   INTEGER :: M, K
+   REAL(EB) :: TREA
+   M = AG_TRG(P)
+   TREA = T
+   IF (AG_V(P) > 0._EB) TREA = T - AG_S(P)/AG_V(P)
+   K = AG_LINK(P)
+   AG_STATE(P) = 3
+   AG_RST(P) = EVP_RS_UNLOAD
+   AG_TEV(P) = TREA + EVP_RTLOAD*60._EB
+   AG_S(P) = LK_LEN(K)
+   AG_V(P) = 0._EB
+   IMM_TEXIT(M) = TREA
+   IMM_EXIT(M) = AG_XIT(P)
+END SUBROUTINE EVP_RESCUE_DELIVER
+
+
+! Фаза 3с шага: таймеры пар (готовность, укладывание, перекладывание), назначения
+! рейсов, движение за немобильной; времена событий — точные внутри шага (SPEC, 4.2)
+SUBROUTINE EVP_RESCUE_STEP(T)
+   REAL(EB), INTENT(IN) :: T
+   INTEGER :: IP, I, M, S
+   REAL(EB) :: TAU, TARR, LATI
+   LOGICAL :: OK, ARRIV
+   DO IP = 1, EVP_NPAIR
+      I = PR_AGT(IP)
+      IF (AG_STATE(I) == 2) CYCLE
+      M = AG_TRG(I)
+      SELECT CASE (AG_RST(I))
+      CASE (EVP_RS_IDLE)
+         IF (T + 1.E-9_EB < AG_TEV(I)) CYCLE
+         TAU = MAX(T - AG_TEV(I), 0._EB)
+         CALL EVP_RESCUE_ASSIGN(IP, OK)
+         IF (.NOT. OK) THEN
+            IF (EVP_NDELIV >= EVP_NIMM) THEN
+               ! все немобильные спасены — возврата нет (п. 12)
+               AG_STATE(I) = 2
+               EVP_NALIVE = EVP_NALIVE - 1
+               SG_NGONE(LK_SEG(AG_LINK(I))) = SG_NGONE(LK_SEG(AG_LINK(I))) + 1
+            ELSE
+               AG_TEV(I) = T
+            ENDIF
+            CYCLE
+         ENDIF
+         IF (EVP_OUTRUN) IMM_T0(AG_TRG(I)) = T - TAU
+         AG_RST(I) = EVP_RS_GO
+         AG_STATE(I) = 4
+         AG_TBUD(I) = TAU
+      CASE (EVP_RS_GO)
+         AG_TBUD(I) = EVP_DT
+      CASE (EVP_RS_LOAD)
+         IF (T + 1.E-9_EB < AG_TEV(I)) CYCLE
+         TAU = MAX(T - AG_TEV(I), 0._EB)
+         ! переноска: штатный механизм, класс STRETCHER, ближайший выход немобильной
+         AG_CLASS(I) = EVP_IC_STRETCHER
+         AG_XIT(I) = IMM_IX(M)
+         IF (AG_XIT(I) <= 0) AG_XIT(I) = MINLOC(EVP_DEXIT(LK_SEG(AG_LINK(I)),1:EVP_NEX), 1)
+         AG_RST(I) = EVP_RS_CARRY
+         AG_STATE(I) = 0
+         AG_DIS(I) = 0
+         AG_PEND(I) = 0
+         AG_TBUD(I) = TAU
+         AG_V(I) = EVP_RESCUE_SPEED(I, AG_LINK(I), 1)
+         IMM_CAD(:,M) = 0._EB
+         CALL EVP_RESCUE_CARRYLEN(M, AG_XIT(I), IMM_NDOOR(M))
+         IMM_TLOAD(M) = AG_TEV(I)
+      CASE (EVP_RS_UNLOAD)
+         IF (T + 1.E-9_EB < AG_TEV(I)) CYCLE
+         TAU = MAX(T - AG_TEV(I), 0._EB)
+         ! перекладывание закончено: немобильная доставлена
+         IMM_TDEL(M) = AG_TEV(I)
+         EVP_RSPRUN = MAX(EVP_RSPRUN, AG_TEV(I))
+         EVP_NDELIV = EVP_NDELIV + 1
+         IF (EVP_OUTRUN) CALL EVP_RESCUE_CSV(IP, M)
+         AG_STATE(IMM_AGT(M)) = 2
+         EVP_NALIVE = EVP_NALIVE - 1
+         AG_CLASS(I) = PR_IC(IP)
+         AG_RST(I) = EVP_RS_IDLE
+         AG_TEV(I) = AG_TEV(I)
+         CALL EVP_RESCUE_ASSIGN(IP, OK)
+         IF (.NOT. OK) THEN
+            AG_STATE(I) = 2
+            EVP_NALIVE = EVP_NALIVE - 1
+            SG_NGONE(LK_SEG(AG_LINK(I))) = SG_NGONE(LK_SEG(AG_LINK(I))) + 1
+            CYCLE
+         ENDIF
+         IF (EVP_OUTRUN) IMM_T0(AG_TRG(I)) = AG_TEV(I)
+         M = AG_TRG(I)
+         AG_RST(I) = EVP_RS_GO
+         AG_STATE(I) = 4
+         AG_TBUD(I) = TAU
+      CASE DEFAULT
+         CYCLE
+      END SELECT
+   ENDDO
+   ! движение по маршрутам
+   DO IP = 1, EVP_NPAIR
+      I = PR_AGT(IP)
+      IF (AG_STATE(I) /= 4 .OR. AG_RST(I) /= EVP_RS_GO) CYCLE
+      TAU = AG_TBUD(I)
+      CALL EVP_RESCUE_MOVE(IP, T, TAU, ARRIV)
+      AG_TBUD(I) = 0._EB
+      IF (ARRIV) THEN
+         M = AG_TRG(I)
+         TARR = T - TAU
+         AG_RST(I) = EVP_RS_LOAD
+         AG_STATE(I) = 3
+         AG_TEV(I) = TARR + EVP_RTLOAD*60._EB
+         IMM_TARR(M) = TARR
+      ENDIF
+   ENDDO
+   ! немобильная следует за парой (укладывание, переноска, перекладывание)
+   DO IP = 1, EVP_NPAIR
+      I = PR_AGT(IP)
+      IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
+      IF (AG_ROLE(I) /= 1) CYCLE
+      IF (AG_RST(I) == EVP_RS_CARRY .OR. AG_RST(I) == EVP_RS_LOAD .OR. AG_RST(I) == EVP_RS_UNLOAD) THEN
+         M = AG_TRG(I)
+         LATI = MIN(0.35_EB, MAX(LK_B(AG_LINK(I))*0.5_EB - 0.1_EB, 0._EB))
+         AG_LINK(IMM_AGT(M)) = AG_LINK(I)
+         AG_S(IMM_AGT(M)) = AG_S(I)
+         AG_LAT(IMM_AGT(M)) = LATI
+      ENDIF
+   ENDDO
+END SUBROUTINE EVP_RESCUE_STEP
+
+
+! Строка CHID_evac_rescue.csv (немобильная) и CHID_evac_staff.csv (рейс пары)
+SUBROUTINE EVP_RESCUE_CSV(P, M)
+   INTEGER, INTENT(IN) :: P, M
+   INTEGER :: IP, J, IE
+   IP = 1
+   DO J = 1, EVP_NPAIR
+      IF (PR_AGT(J) == P) IP = J
+   ENDDO
+   IE = IMM_EXIT(M)
+   IF (IE <= 0 .OR. IE > EVP_NEX) IE = 1
+   WRITE(LU_EVPRSC,'(A,A,I0,A,A,A)',ADVANCE='NO') TRIM(IMM_ID(M)), ',', IMM_FLOOR(M), ',', TRIM(EX_ID(IE)), ','
+   WRITE(LU_EVPRSC,'(A,A,A,A)',ADVANCE='NO') '1,', TRIM(PR_ID(IP)), ',', ' '
+   WRITE(LU_EVPRSC,'(4(F10.3,A))',ADVANCE='NO') IMM_T0(M), ',', IMM_TARR(M), ',', IMM_TLOAD(M), ',', IMM_TDEL(M), ','
+   WRITE(LU_EVPRSC,'(8(F10.3,A))',ADVANCE='NO') IMM_CAD(1,M), ',', IMM_CAD(3,M), ',', IMM_CAD(4,M), ',', IMM_CAD(5,M), ',', &
+        IMM_CAD(6,M), ',', IMM_CAD(2,M), ',', IMM_CAD(8,M), ',', IMM_CAD(9,M), ','
+   WRITE(LU_EVPRSC,'(I0)') IMM_NDOOR(M)
+   WRITE(LU_EVPSTF,'(A,A,A,A,I0,A,A,A)',ADVANCE='NO') TRIM(PR_ID(IP)), ',', TRIM(IMM_ID(M)), ',', IMM_FLOOR(M), ',', TRIM(EX_ID(IE)), ','
+   WRITE(LU_EVPSTF,'(5(F10.3,A))',ADVANCE='NO') IMM_T0(M), ',', IMM_TARR(M), ',', IMM_TLOAD(M), ',', IMM_TEXIT(M), ',', IMM_TDEL(M), ','
+   WRITE(LU_EVPSTF,'(8(F10.3,A))',ADVANCE='NO') PR_GOD(1,IP), ',', PR_GOD(3,IP), ',', PR_GOD(4,IP), ',', PR_GOD(5,IP), ',', &
+        PR_GOD(6,IP), ',', PR_GOD(2,IP), ',', PR_GOD(8,IP), ',', PR_GOD(9,IP), ','
+   WRITE(LU_EVPSTF,'(7(F10.3,A),F10.3)') IMM_CAD(1,M), ',', IMM_CAD(3,M), ',', IMM_CAD(4,M), ',', IMM_CAD(5,M), ',', &
+        IMM_CAD(6,M), ',', IMM_CAD(2,M), ',', IMM_CAD(8,M), ',', IMM_CAD(9,M)
+END SUBROUTINE EVP_RESCUE_CSV
+
+
+! Сводка пакета по t_рсп: выборка, квантиль (та же порядковая статистика, что и для
+! времени эвакуации), файл CHID_evac_rescue_dist.csv (SPEC, разд. 5)
+SUBROUTINE EVP_RESCUE_BATCH
+   INTEGER :: N, J, ND, K95
+   REAL(EB) :: TV, SS
+   REAL(EB), ALLOCATABLE :: TS(:)
+   ND = MIN(EVP_RUNSDONE, EVP_RUNS)
+   IF (ND < 1) RETURN
+   ALLOCATE(TS(ND))
+   TS(1:ND) = EVP_TSAMPR(1:ND)
+   DO J = 2, ND
+      TV = TS(J)
+      N = J - 1
+      DO WHILE (N >= 1)
+         IF (TS(N) <= TV) EXIT
+         TS(N+1) = TS(N)
+         N = N - 1
+      ENDDO
+      TS(N+1) = TV
+   ENDDO
+   N = ND - INT((1._EB-EVP_PROB)*REAL(ND,EB) + 1.E-9_EB)
+   N = MIN(MAX(N,1),ND)
+   EVP_RSQ = TS(N)
+   EVP_RSMIN = TS(1)
+   EVP_RSMAX = TS(ND)
+   EVP_RSMEAN = SUM(TS(1:ND))/REAL(ND,EB)
+   EVP_RSND = ND
+   LU_EVPRD = GET_FILE_NUMBER()
+   OPEN(LU_EVPRD, FILE=TRIM(CHID)//'_evac_rescue_dist.csv', FORM='FORMATTED', STATUS='REPLACE')
+   WRITE(LU_EVPRD,'(A)') 'Run,Seed,T_rsp_s'
+   DO N = 1, ND
+      WRITE(LU_EVPRD,'(I0,A,I0,A,F10.2)') N, ',', EVP_SEED+N-1, ',', EVP_TSAMPR(N)
+   ENDDO
+   WRITE(LU_EVPRD,'(A)') ' '
+   WRITE(LU_EVPRD,'(A,I0)')    'Summary,N_runs,',ND
+   WRITE(LU_EVPRD,'(A,F8.4)')  'Summary,P,',EVP_PROB
+   WRITE(LU_EVPRD,'(A,F10.2)') 'Summary,T_rsp_quantile_s,',EVP_RSQ
+   WRITE(LU_EVPRD,'(A,F10.2)') 'Summary,T_rsp_min_s,',EVP_RSMIN
+   WRITE(LU_EVPRD,'(A,F10.2)') 'Summary,T_rsp_max_s,',EVP_RSMAX
+   WRITE(LU_EVPRD,'(A,F10.2)') 'Summary,T_rsp_mean_s,',EVP_RSMEAN
+   CLOSE(LU_EVPRD)
+   LU_EVPRD = 0
+   DEALLOCATE(TS)
+END SUBROUTINE EVP_RESCUE_BATCH
 
 
 SUBROUTINE GET_REV_EVACP(REV_NUMBER, REV_DATE)
