@@ -1,0 +1,629 @@
+
+ Fire Dynamics Simulator
+
+ Compilation Date : 2026-12-27 22:57
+ Version          : EXCESSIVE+ R32 Parallel
+
+ OpenMP Disabled
+
+ SVN Revision No. :    0
+
+ Job TITLE        : ATF Room Fire Test, SVN $Revision$
+ Job ID string    : room_fire
+
+
+ Grid Dimensions, Mesh     1
+
+   Cells in the X Direction            52
+   Cells in the Y Direction            54
+   Cells in the Z Direction            24
+
+
+ Physical Dimensions, Mesh     1
+
+   Length (m)                        5.200
+   Width  (m)                        5.400
+   Height (m)                        2.400
+   Initial Time Step (s)            0.102
+
+
+ Miscellaneous Parameters
+
+   Simulation Start Time (s)          0.0
+   Simulation End Time (s)           15.0
+   LES Calculation
+   Smagorinsky Constant              0.20
+   Turbulent Prandtl Number          0.50
+   Turbulent Schmidt Number          0.50
+   Ambient Temperature (C)          20.00
+
+
+ Species Information
+
+   MIXTURE_FRACTION_1            
+   Mixture Fraction Variable
+   Initial Mass Fraction            0.000
+
+   MIXTURE_FRACTION_2            
+   Mixture Fraction Variable
+   Initial Mass Fraction            0.000
+
+   MIXTURE_FRACTION_3            
+   Mixture Fraction Variable
+   Initial Mass Fraction            0.000
+
+
+ Gas Phase Reaction Information
+
+   Complete (CO2 Production) Reaction
+   Mixture Fraction Reaction
+   C_6.3 H_7.1 N O_2.1, NFPA Handbook, Babrauskas                                                      
+   Molecular Weight, Fuel (g/mol)  130.30
+   Heat of Combustion (kJ/kg)      19043.
+   Stoich. Coeff., O_2              5.919
+   Stoich. Coeff., CO_2             5.224
+   Stoich. Coeff., H2O              3.490
+   Stoich. Coeff., Soot             1.195
+   Stoich. Coeff., N_2              0.500
+   Stoichiometric Value of Z        0.138
+
+   Null (Extinction) Reaction
+   Mixture Fraction Reaction
+   Molecular Weight, Fuel (g/mol)  130.30
+   Heat of Combustion (kJ/kg)          0.
+   Stoich. Coeff., O_2              0.000
+   Stoich. Coeff., CO_2             0.000
+   Stoich. Coeff., H2O              0.000
+   Stoich. Coeff., Soot             0.000
+   Stoich. Coeff., N_2              0.000
+   Stoichiometric Value of Z        1.000
+
+
+ Material Information
+
+   1 FABRIC                        
+     Properties completely fabricated
+     Emissivity                      0.900
+     Density (kg/m3)                 100.0
+     Specific Heat (kJ/kg/K)          1.00
+     Conductivity (W/m/K)           0.1000
+     Reaction  1
+        Gaseous Yields:
+        MIXTURE_FRACTION_1            :     1.00
+        MIXTURE_FRACTION_2            :     0.00
+        MIXTURE_FRACTION_3            :     0.00
+        A (1/s)    :  1.39E+16
+        E (kJ/kmol):  2.19E+05
+        H_R (kJ/kg):  3.00E+03
+        N_S        :     1.00
+
+   2 FOAM                          
+     Properties completely fabricated
+     Emissivity                      0.900
+     Density (kg/m3)                  40.0
+     Specific Heat (kJ/kg/K)          1.00
+     Conductivity (W/m/K)           0.0500
+     Reaction  1
+        Gaseous Yields:
+        MIXTURE_FRACTION_1            :     1.00
+        MIXTURE_FRACTION_2            :     0.00
+        MIXTURE_FRACTION_3            :     0.00
+        A (1/s)    :  1.39E+16
+        E (kJ/kmol):  2.19E+05
+        H_R (kJ/kg):  1.50E+03
+        N_S        :     1.00
+
+   3 GYPSUM PLASTER                
+     Quintiere, Fire Behavior
+     Emissivity                      0.900
+     Density (kg/m3)                1440.0
+     Specific Heat (kJ/kg/K)          0.84
+     Conductivity (W/m/K)           0.4800
+
+   4 CARPET PILE                   
+     Completely made up
+     Emissivity                      0.900
+     Density (kg/m3)                 750.0
+     Specific Heat (kJ/kg/K)          2.00
+     Conductivity (W/m/K)           0.1600
+     Reaction  1
+        Gaseous Yields:
+        MIXTURE_FRACTION_1            :     1.00
+        MIXTURE_FRACTION_2            :     0.00
+        MIXTURE_FRACTION_3            :     0.00
+        A (1/s)    :  2.36E+14
+        E (kJ/kmol):  1.79E+05
+        H_R (kJ/kg):  2.00E+03
+        N_S        :     1.00
+
+
+ Surface Conditions
+
+   0 INERT
+     Wall or Vent Temperature (C)    20.0
+
+   1 BURNER
+     Wall or Vent Temperature (C)    20.0
+     HRR Per Unit Area (kW/m2)       1000.0
+
+   2 UPHOLSTERY
+     Material List
+          1  FABRIC                        
+          2  FOAM                          
+     Shrinking wall
+     Layer  1
+        Thickness   (m):  0.00200
+        Density (kg/m3):   100.00
+        FABRIC, Mass fraction:    1.00
+     Layer  2
+        Thickness   (m):  0.10000
+        Density (kg/m3):    40.00
+        FOAM, Mass fraction:    1.00
+     Total surface density     4.200 kg/m2
+     Reaction products considered from the first  3.00 layers.
+     Solid Phase Nodes (m):      
+            0   0.00000
+            1   0.00050
+            2   0.00150
+            3   0.00200
+            4   0.00306
+            5   0.00519
+            6   0.00945
+            7   0.01796
+            8   0.03498
+            9   0.06902
+           10   0.08604
+           11   0.09455
+           12   0.09881
+           13   0.10094
+           14   0.10200
+     Backing to void
+
+   3 WALL (DEFAULT)
+     Material List
+          1  GYPSUM PLASTER                
+     Layer  1
+        Thickness   (m):  0.01200
+        Density (kg/m3):  1440.00
+        GYPSUM PLASTER, Mass fraction:    1.00
+     Total surface density    17.280 kg/m2
+     Reaction products considered from the first  2.00 layers.
+     Solid Phase Nodes (m):      
+            0   0.00000
+            1   0.00055
+            2   0.00164
+            3   0.00382
+            4   0.00818
+            5   0.01036
+            6   0.01145
+            7   0.01200
+     Backing to void
+
+   4 CARPET
+     Material List
+          1  CARPET PILE                   
+     Shrinking wall
+     Layer  1
+        Thickness   (m):  0.00600
+        Density (kg/m3):   750.00
+        CARPET PILE, Mass fraction:    1.00
+     Total surface density     4.500 kg/m2
+     Reaction products considered from the first  2.00 layers.
+     Solid Phase Nodes (m):      
+            0   0.00000
+            1   0.00027
+            2   0.00082
+            3   0.00191
+            4   0.00409
+            5   0.00518
+            6   0.00573
+            7   0.00600
+     Insulated Backing
+
+   5 OPEN
+     Passive Vent to Atmosphere
+
+   6 MIRROR
+     Symmetry Plane
+
+   7 INTERPOLATED
+
+   8 PERIODIC
+
+   9 HVAC
+
+
+ Device Information
+
+1 ID: Device_0001
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    2.100000E+00
+     TEMPORAL STATISTIC: null
+2 ID: Device_0002
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    1.800000E+00
+     TEMPORAL STATISTIC: null
+3 ID: Device_0003
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    1.500000E+00
+     TEMPORAL STATISTIC: null
+4 ID: Device_0004
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    1.200000E+00
+     TEMPORAL STATISTIC: null
+5 ID: Device_0005
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    9.000000E-01
+     TEMPORAL STATISTIC: null
+6 ID: Device_0006
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    6.000000E-01
+     TEMPORAL STATISTIC: null
+7 ID: Device_0007
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    2.100000E+00
+     TEMPORAL STATISTIC: null
+8 ID: Device_0008
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    1.800000E+00
+     TEMPORAL STATISTIC: null
+9 ID: Device_0009
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    1.500000E+00
+     TEMPORAL STATISTIC: null
+10 ID: Device_0010
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    1.200000E+00
+     TEMPORAL STATISTIC: null
+11 ID: Device_0011
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    9.000000E-01
+     TEMPORAL STATISTIC: null
+12 ID: Device_0012
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     4.500000E+00    3.000000E-01    6.000000E-01
+     TEMPORAL STATISTIC: null
+13 ID: Device_0013
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    2.100000E+00
+     TEMPORAL STATISTIC: null
+14 ID: Device_0014
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    1.800000E+00
+     TEMPORAL STATISTIC: null
+15 ID: Device_0015
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    1.500000E+00
+     TEMPORAL STATISTIC: null
+16 ID: Device_0016
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    1.200000E+00
+     TEMPORAL STATISTIC: null
+17 ID: Device_0017
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    9.000000E-01
+     TEMPORAL STATISTIC: null
+18 ID: Device_0018
+     QUANTITY: TEMPERATURE
+     Coordinates (X,Y,Z):     3.000000E-01    4.300000E+00    6.000000E-01
+     TEMPORAL STATISTIC: null
+19 ID: Device_0019
+     QUANTITY: RADIATIVE HEAT FLUX
+     Coordinates (X,Y,Z):     2.600000E+00    2.300000E+00    0.000000E+00
+     TEMPORAL STATISTIC: null
+
+
+ PLOT3D Information
+
+   Sampling Interval (s)               3.0
+
+   1 Quantity: TEMPERATURE
+   2 Quantity: U-VELOCITY
+   3 Quantity: V-VELOCITY
+   4 Quantity: W-VELOCITY
+   5 Quantity: HRRPUV
+
+
+ Slice File Information, Mesh     1
+
+   Sampling Interval (s)             1.000
+
+   1 Nodes:  26  26   0  54   0  24, Quantity: TEMPERATURE
+   2 Nodes:  26  26   0  54   0  24, Quantity: HRRPUV
+   3 Nodes:  26  26   0  54   0  24, Quantity: MIXTURE FRACTION
+   4 Nodes:  45  45   0  54   0  24, Quantity: TEMPERATURE
+   5 Nodes:  45  45   0  54   0  24, Quantity: HRRPUV
+   6 Nodes:  45  45   0  54   0  24, Quantity: MIXTURE FRACTION
+
+
+ Boundary File Information
+
+   Sampling Interval (s)             1.250
+
+   1 Quantity: GAUGE HEAT FLUX
+   2 Quantity: WALL TEMPERATURE
+   3 Quantity: BURNING RATE
+
+
+ Radiation Model Information
+
+   Number of control angles  104
+   Time step increment         3
+   Angle increment             5
+   Theta band N_phi   Solid angle
+     1:        4  0.12
+     2:       12  0.11
+     3:       16  0.13
+     4:       20  0.12
+     5:       20  0.12
+     6:       16  0.13
+     7:       12  0.11
+     8:        4  0.12
+   Using gray gas absorption.
+   Mean beam length  0.500 m
+ 
+ 
+
+ Run Time Diagnostics
+
+       Time Step       1   December 27, 2026  23:16:11
+       ----------------------------------------------
+       CPU/step:     1.031 s, Total CPU:      1.03 s
+       Time step:  0.10206 s, Total time:     0.10 s
+       Max CFL number:  0.19E-01 at ( 10, 21, 13)
+       Max divergence:  0.41E-04 at ( 49,  8,  7)
+       Min divergence: -0.44E-04 at ( 41,  8, 15)
+ 
+ ZONEP z  0 t=     0.1 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -7.11E-05 max:  5.71E-04 avg:  1.02E-04
+       Time Step       2   December 27, 2026  23:16:11
+       ----------------------------------------------
+       CPU/step:     0.125 s, Total CPU:      1.16 s
+       Time step:  0.10206 s, Total time:     0.20 s
+       Max CFL number:  0.19E-01 at ( 10, 21, 13)
+       Max divergence:  0.32E+01 at ( 26, 52,  7)
+       Min divergence: -0.28E-04 at ( 41,  8, 15)
+       Total Heat Release Rate:              1.778 kW
+       Radiation Loss to Boundaries:         0.622 kW
+ 
+       Time Step       3   December 27, 2026  23:16:11
+       ----------------------------------------------
+       CPU/step:     0.109 s, Total CPU:      1.27 s
+       Time step:  0.10206 s, Total time:     0.31 s
+       Max CFL number:  0.36E+00 at ( 26, 52,  7)
+       Max divergence:  0.76E+01 at ( 26, 52,  7)
+       Min divergence: -0.18E-04 at ( 41,  8, 15)
+       Total Heat Release Rate:              4.717 kW
+       Radiation Loss to Boundaries:         1.651 kW
+ 
+       Time Step       4   December 27, 2026  23:16:11
+       ----------------------------------------------
+       CPU/step:     0.156 s, Total CPU:      1.42 s
+       Time step:  0.10206 s, Total time:     0.41 s
+       Max CFL number:  0.42E+00 at ( 26, 52,  8)
+       Max divergence:  0.60E+01 at ( 26, 52,  7)
+       Min divergence: -0.12E-04 at ( 41,  8, 15)
+       Total Heat Release Rate:              6.247 kW
+       Radiation Loss to Boundaries:         2.096 kW
+ 
+       Time Step       5   December 27, 2026  23:16:11
+       ----------------------------------------------
+       CPU/step:     0.109 s, Total CPU:      1.53 s
+       Time step:  0.10206 s, Total time:     0.51 s
+       Max CFL number:  0.87E+00 at ( 26, 52,  7)
+       Max divergence:  0.78E+00 at ( 25, 52,  7)
+       Min divergence: -0.39E+01 at ( 26, 52,  7)
+       Total Heat Release Rate:              4.348 kW
+       Radiation Loss to Boundaries:         4.874 kW
+ 
+       Time Step       6   December 27, 2026  23:16:12
+       ----------------------------------------------
+       CPU/step:     0.141 s, Total CPU:      1.67 s
+       Time step:  0.03422 s, Total time:     0.54 s
+       Max CFL number:  0.63E+00 at ( 26, 52,  7)
+       Max divergence:  0.24E+01 at ( 25, 52,  8)
+       Min divergence: -0.20E+01 at ( 26, 52,  8)
+       Total Heat Release Rate:              5.894 kW
+       Radiation Loss to Boundaries:         2.398 kW
+ 
+       Time Step       7   December 27, 2026  23:16:12
+       ----------------------------------------------
+       CPU/step:     0.156 s, Total CPU:      1.83 s
+       Time step:  0.03764 s, Total time:     0.58 s
+       Max CFL number:  0.56E+00 at ( 26, 52,  7)
+       Max divergence:  0.16E+01 at ( 26, 52,  7)
+       Min divergence: -0.27E+01 at ( 26, 52,  8)
+       Total Heat Release Rate:              3.504 kW
+       Radiation Loss to Boundaries:         1.905 kW
+ 
+       Time Step       8   December 27, 2026  23:16:12
+       ----------------------------------------------
+       CPU/step:     0.109 s, Total CPU:      1.94 s
+       Time step:  0.04141 s, Total time:     0.62 s
+       Max CFL number:  0.76E+00 at ( 26, 52,  8)
+       Max divergence:  0.22E+01 at ( 26, 52,  7)
+       Min divergence: -0.22E+01 at ( 26, 52,  8)
+       Total Heat Release Rate:              3.004 kW
+       Radiation Loss to Boundaries:         1.127 kW
+ 
+       Time Step       9   December 27, 2026  23:16:12
+       ----------------------------------------------
+       CPU/step:     0.109 s, Total CPU:      2.05 s
+       Time step:  0.04555 s, Total time:     0.67 s
+       Max CFL number:  0.98E+00 at ( 26, 52,  8)
+       Max divergence:  0.31E+01 at ( 26, 52,  7)
+       Min divergence: -0.79E+01 at ( 26, 52,  9)
+       Total Heat Release Rate:              4.371 kW
+       Radiation Loss to Boundaries:         3.014 kW
+ 
+       Time Step      10   December 27, 2026  23:16:12
+       ----------------------------------------------
+       CPU/step:     0.188 s, Total CPU:      2.23 s
+       Time step:  0.03643 s, Total time:     0.71 s
+       Max CFL number:  0.87E+00 at ( 26, 52,  9)
+       Max divergence:  0.46E+01 at ( 26, 52,  7)
+       Min divergence: -0.11E+01 at ( 26, 52, 10)
+       Total Heat Release Rate:              5.677 kW
+       Radiation Loss to Boundaries:         1.918 kW
+ 
+       Time Step      20   December 27, 2026  23:16:13
+       ----------------------------------------------
+       CPU/step:     0.136 s, Total CPU:      3.59 s
+       Time step:  0.03497 s, Total time:     1.06 s
+       Max CFL number:  0.87E+00 at ( 26, 52,  9)
+       Max divergence:  0.39E+01 at ( 26, 52,  7)
+       Min divergence: -0.33E+01 at ( 26, 52, 10)
+       Total Heat Release Rate:              4.424 kW
+       Radiation Loss to Boundaries:         1.724 kW
+ 
+       Time Step      30   December 27, 2026  23:16:15
+       ----------------------------------------------
+       CPU/step:     0.163 s, Total CPU:      5.22 s
+       Time step:  0.03443 s, Total time:     1.38 s
+       Max CFL number:  0.92E+00 at ( 26, 52, 17)
+       Max divergence:  0.36E+01 at ( 26, 52,  7)
+       Min divergence: -0.17E+01 at ( 26, 52, 11)
+       Total Heat Release Rate:              4.993 kW
+       Radiation Loss to Boundaries:         1.749 kW
+ 
+       Time Step      40   December 27, 2026  23:16:17
+       ----------------------------------------------
+       CPU/step:     0.141 s, Total CPU:      6.62 s
+       Time step:  0.03085 s, Total time:     1.70 s
+       Max CFL number:  0.87E+00 at ( 26, 52, 18)
+       Max divergence:  0.35E+01 at ( 26, 52,  7)
+       Min divergence: -0.15E+01 at ( 26, 52, 11)
+       Total Heat Release Rate:              6.407 kW
+       Radiation Loss to Boundaries:         2.234 kW
+ 
+       Time Step      50   December 27, 2026  23:16:18
+       ----------------------------------------------
+       CPU/step:     0.131 s, Total CPU:      7.94 s
+       Time step:  0.03085 s, Total time:     2.01 s
+       Max CFL number:  0.87E+00 at ( 26, 52, 17)
+       Max divergence:  0.34E+01 at ( 26, 52,  7)
+       Min divergence: -0.11E+01 at ( 26, 52, 11)
+       Total Heat Release Rate:              7.728 kW
+       Radiation Loss to Boundaries:         2.672 kW
+ 
+       Time Step      60   December 27, 2026  23:16:19
+       ----------------------------------------------
+       CPU/step:     0.131 s, Total CPU:      9.25 s
+       Time step:  0.03085 s, Total time:     2.32 s
+       Max CFL number:  0.88E+00 at ( 26, 52, 17)
+       Max divergence:  0.34E+01 at ( 26, 52,  7)
+       Min divergence: -0.97E+00 at ( 26, 52, 10)
+       Total Heat Release Rate:              9.288 kW
+       Radiation Loss to Boundaries:         3.219 kW
+ 
+ ZONEP z  0 t=     2.3 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -2.15E-01 max:  4.80E+00 avg: -1.10E-03
+       Time Step      70   December 27, 2026  23:16:21
+       ----------------------------------------------
+       CPU/step:     0.170 s, Total CPU:     10.95 s
+       Time step:  0.03085 s, Total time:     2.63 s
+       Max CFL number:  0.86E+00 at ( 26, 52, 17)
+       Max divergence:  0.33E+01 at ( 26, 52,  7)
+       Min divergence: -0.98E+00 at ( 26, 52, 10)
+       Total Heat Release Rate:              9.578 kW
+       Radiation Loss to Boundaries:         3.325 kW
+ 
+       Time Step      80   December 27, 2026  23:16:22
+       ----------------------------------------------
+       CPU/step:     0.131 s, Total CPU:     12.27 s
+       Time step:  0.03085 s, Total time:     2.94 s
+       Max CFL number:  0.87E+00 at ( 26, 52, 17)
+       Max divergence:  0.32E+01 at ( 26, 52,  7)
+       Min divergence: -0.90E+00 at ( 26, 52, 10)
+       Total Heat Release Rate:              9.284 kW
+       Radiation Loss to Boundaries:         3.201 kW
+ 
+       Time Step      90   December 27, 2026  23:16:24
+       ----------------------------------------------
+       CPU/step:     0.133 s, Total CPU:     13.59 s
+       Time step:  0.03085 s, Total time:     3.25 s
+       Max CFL number:  0.87E+00 at ( 26, 52, 17)
+       Max divergence:  0.31E+01 at ( 26, 52,  7)
+       Min divergence: -0.80E+00 at ( 26, 52, 10)
+       Total Heat Release Rate:              9.044 kW
+       Radiation Loss to Boundaries:         3.128 kW
+ 
+       Time Step     100   December 27, 2026  23:16:25
+       ----------------------------------------------
+       CPU/step:     0.145 s, Total CPU:     15.05 s
+       Time step:  0.03085 s, Total time:     3.55 s
+       Max CFL number:  0.84E+00 at ( 26, 52, 17)
+       Max divergence:  0.30E+01 at ( 26, 52,  7)
+       Min divergence: -0.74E+00 at ( 26, 52,  9)
+       Total Heat Release Rate:              8.977 kW
+       Radiation Loss to Boundaries:         3.126 kW
+ 
+       Time Step     200   December 27, 2026  23:16:39
+       ----------------------------------------------
+       CPU/step:     0.142 s, Total CPU:     29.27 s
+       Time step:  0.03393 s, Total time:     6.89 s
+       Max CFL number:  0.88E+00 at ( 26, 52, 19)
+       Max divergence:  0.33E+01 at ( 26, 52,  7)
+       Min divergence: -0.46E+00 at ( 26, 52, 10)
+       Total Heat Release Rate:             10.252 kW
+       Radiation Loss to Boundaries:         3.582 kW
+ 
+ ZONEP z  0 t=     6.9 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -1.10E-01 max:  5.01E+00 avg:  2.35E-03
+       Time Step     300   December 27, 2026  23:16:56
+       ----------------------------------------------
+       CPU/step:     0.155 s, Total CPU:     44.77 s
+       Time step:  0.03733 s, Total time:    10.29 s
+       Max CFL number:  0.86E+00 at ( 26, 52, 19)
+       Max divergence:  0.36E+01 at ( 26, 52,  7)
+       Min divergence: -0.52E+00 at ( 25, 52, 13)
+       Total Heat Release Rate:             10.398 kW
+       Radiation Loss to Boundaries:         3.667 kW
+ 
+ ZONEP z  0 t=    10.3 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -1.16E-01 max:  4.22E+00 avg:  3.89E-03
+       Time Step     400   December 27, 2026  23:21:25
+       ----------------------------------------------
+       CPU/step:     0.161 s, Total CPU:      1.01 min
+       Time step:  0.03549 s, Total time:    13.90 s
+       Max CFL number:  0.83E+00 at ( 26, 52, 17)
+       Max divergence:  0.46E+01 at ( 26, 52,  7)
+       Min divergence: -0.46E+00 at ( 25, 52, 24)
+       Total Heat Release Rate:             12.095 kW
+       Radiation Loss to Boundaries:         4.257 kW
+ 
+ ZONEP z  0 t=    13.9 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -7.37E-02 max:  4.10E+00 avg:  2.63E-03
+       Time Step     430   December 27, 2026  23:21:54
+       ----------------------------------------------
+       CPU/step:     0.131 s, Total CPU:      1.08 min
+       Time step:  0.03904 s, Total time:    15.00 s
+       Max CFL number:  0.84E+00 at ( 25, 52, 17)
+       Max divergence:  0.46E+01 at ( 26, 52,  7)
+       Min divergence: -0.46E+00 at ( 25, 52, 24)
+       Total Heat Release Rate:             12.699 kW
+       Radiation Loss to Boundaries:         4.476 kW
+ 
+
+
+ DEVICE Activation Times
+
+
+
+ CPU Time Usage, Mesh   1
+
+                 CPU (s)        %  
+       ----------------------------
+       MAIN        66.00     100.00
+       DIVG         6.62      10.04
+       MASS        12.59      19.08
+       VELO        19.45      29.47
+       PRES         1.28       1.94
+       WALL         4.66       7.05
+       DUMP         5.69       8.62
+       PART         0.00       0.00
+       RADI        13.20      20.00
+       FIRE         1.30       1.96
+       COMM         0.00       0.00
+       SubTot      64.80      98.18
+
+
+ Time Stepping Wall Clock Time (s):      343.012
+ Total Elapsed Wall Clock Time (s):      344.682
+
+STOP: FDS completed successfully (CHID: room_fire)
