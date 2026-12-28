@@ -335,14 +335,27 @@ struct Grid {
             int i0 = ba % nx, j0 = ba / nx, i1 = bb % nx, j1 = bb / nx;
             int di = std::abs(i1 - i0), dj = std::abs(j1 - j0), si = i0 < i1 ? 1 : -1, sj = j0 < j1 ? 1 : -1;
             int err = di - dj, ci = i0, cj = j0;
+            int ncompBefore = ncomp;
             while (true) {
                 sk[(size_t)idx(ci, cj)] = 1;
                 if (ci == i1 && cj == j1) break;
                 int e2 = 2 * err;
+                int pi = ci, pj = cj;
                 if (e2 > -dj) { err -= dj; ci += si; }
                 if (e2 < di) { err += di; cj += sj; }
+                // R32b: a diagonal step is bridged by a walkable orthogonal cell so the
+                // joined line is 4-connected (the component labelling is 4-connected)
+                if (ci != pi && cj != pj) {
+                    bool viaI = freeAt(ci, pj), viaJ = freeAt(pi, cj);
+                    if (viaI && (!viaJ || D[(size_t)idx(ci, pj)] >= D[(size_t)idx(pi, cj)])) sk[(size_t)idx(ci, pj)] = 1;
+                    else if (viaJ) sk[(size_t)idx(pi, cj)] = 1;
+                }
             }
             label();
+            // R32b: progress guarantee - a join that merged nothing is banned, otherwise
+            // the same pair is selected again forever (real-plan rasters with many
+            // components used to hang here)
+            if (ncomp >= ncompBefore) { banned.push_back({ba, bb}); continue; }
         }
         DBG("stitch: components after=%d\n", ncomp);
     }
@@ -395,6 +408,9 @@ struct Builder {
         for (int j = 0; j < g.ny; ++j)
             for (int i = 0; i < g.nx; ++i)
                 if (g.sk[(size_t)g.idx(i, j)] && (deg(i, j) != 2 || (forced.size() == g.sk.size() && forced[(size_t)g.idx(i, j)]))) isNode[(size_t)g.idx(i, j)] = 1;
+        if (g.nx <= 60 && g.ny <= 40) {   // ASCII map of nodes: 'N' node, 'o' spine, '.' free, '#' blocked
+            for (int j = g.ny - 1; j >= 0; --j) { std::string row; for (int i = 0; i < g.nx; ++i) row += isNode[(size_t)g.idx(i, j)] ? 'N' : (g.sk[(size_t)g.idx(i, j)] ? 'o' : (g.pass[(size_t)g.idx(i, j)] ? '.' : '#')); DBG("%s" "\n", row.c_str()); }
+        }
         const int di[4] = {1, -1, 0, 0}, dj[4] = {0, 0, 1, -1};
         for (int j = 0; j < g.ny; ++j)
             for (int i = 0; i < g.nx; ++i) {
@@ -403,6 +419,9 @@ struct Builder {
                 for (int t = 0; t < 4; ++t) {
                     int ii = i + di[t], jj = j + dj[t];
                     if (!g.spine(ii, jj) || used[(size_t)g.idx(ii, jj)]) continue;
+                    // R32b: an edge between two adjacent nodes is built once - towards a node
+                    // that is not processed yet (the other end is no longer consumed as an end)
+                    if (isNode[(size_t)g.idx(ii, jj)] && used[(size_t)g.idx(ii, jj)]) continue;
                     EdgeC e;
                     e.cells.push_back(Cell{i, j});
                     int pi = i, pj = j, ci = ii, cj = jj;
@@ -412,19 +431,24 @@ struct Builder {
                         int ni = -1, nj = -1;
                         for (int t2 = 0; t2 < 4; ++t2) {
                             int xi = ci + di[t2], xj = cj + dj[t2];
-                            if (!g.spine(xi, xj) || (xi == pi && xj == pj)) continue;
+                            // R32b: cells already consumed are skipped, otherwise the walk
+                            // spins forever in a skeleton cycle around a room
+                            if (!g.spine(xi, xj) || used[(size_t)g.idx(xi, xj)] || (xi == pi && xj == pj)) continue;
                             ni = xi; nj = xj; break;
                         }
                         if (ni < 0) break;
                         pi = ci; pj = cj; ci = ni; cj = nj;
-                        used[(size_t)g.idx(ci, cj)] = 1;
+                        // R32b: a node reached as the end of an edge is not consumed - it must
+                        // still start its own remaining edges, otherwise its other chains are
+                        // orphaned and swallowed by the cycle pass below (broken junctions)
+                        if (!isNode[(size_t)g.idx(ci, cj)]) used[(size_t)g.idx(ci, cj)] = 1;
                         e.cells.push_back(Cell{ci, cj});
                     }
                     edges.push_back(e);
                 }
                 used[(size_t)c0] = 1;   // the start node is consumed after all its edges
             }
-        for (int j = 0; j < g.ny; ++j)          // cycles (no nodes)
+        for (int j = 0; j < g.ny; ++j)          // chains and cycles without a node at the start
             for (int i = 0; i < g.nx; ++i) {
                 int c0 = g.idx(i, j);
                 if (!g.sk[(size_t)c0] || used[(size_t)c0] || deg(i, j) != 2) continue;
@@ -432,20 +456,26 @@ struct Builder {
                 e.cells.push_back(Cell{i, j});
                 int pi = -1, pj = -1, ci = i, cj = j;
                 used[(size_t)c0] = 1;
+                bool closed = false, hitNode = false;
                 while (true) {
                     int ni = -1, nj = -1;
                     for (int t2 = 0; t2 < 4; ++t2) {
                         int xi = ci + di[t2], xj = cj + dj[t2];
-                        if (!g.spine(xi, xj) || (xi == pi && xj == pj)) continue;
+                        // R32b: consumed cells are skipped and the walk stops at a node - a chain
+                        // must not be carried through junction cells (its end belongs to the node)
+                        if (!g.spine(xi, xj) || used[(size_t)g.idx(xi, xj)] || (xi == pi && xj == pj)) continue;
                         ni = xi; nj = xj; break;
                     }
                     if (ni < 0) break;
                     pi = ci; pj = cj; ci = ni; cj = nj;
-                    if (g.idx(ci, cj) == c0) break;
+                    if (g.idx(ci, cj) == c0) { closed = true; break; }
+                    if (isNode[(size_t)g.idx(ci, cj)]) { hitNode = true; e.cells.push_back(Cell{ci, cj}); break; }
                     used[(size_t)g.idx(ci, cj)] = 1;
                     e.cells.push_back(Cell{ci, cj});
                 }
-                if ((int)e.cells.size() > 2) { e.cycle = true; edges.push_back(e); }
+                // a closed loop is a cycle; a chain that ends at a node or at a dead end is an
+                // ordinary edge (the junction pass wires or prunes it)
+                if (closed || hitNode) { e.cycle = closed; edges.push_back(e); }
             }
     }
 
@@ -642,7 +672,8 @@ extern "C" int evpf_build_graph(
         }
         B.markSources();
         DBG("edges=%d alive=%d\n", (int)B.edges.size(), (int)std::count_if(B.edges.begin(), B.edges.end(), [](const EdgeC& e){return e.alive;}));
-        for (auto& e : B.edges) DBG("  edge cells=%d (%d,%d)->(%d,%d) deg %d/%d\n", (int)e.cells.size(), e.cells.front().i, e.cells.front().j, e.cells.back().i, e.cells.back().j, B.deg(e.cells.front().i, e.cells.front().j), B.deg(e.cells.back().i, e.cells.back().j));
+        for (auto& e : B.edges) { DBG("  edge cells=%d (%d,%d)->(%d,%d) deg %d/%d\n", (int)e.cells.size(), e.cells.front().i, e.cells.front().j, e.cells.back().i, e.cells.back().j, B.deg(e.cells.front().i, e.cells.front().j), B.deg(e.cells.back().i, e.cells.back().j));
+            if (e.cells.size() > 20) { DBG("   cells:"); for (auto& c : e.cells) DBG(" %d,%d", c.i, c.j); DBG("\n"); } }
 
         // --- exits: owner edge / end, feeder when the exit point is off the skeleton ------
         std::vector<int> exitAtA(B.edges.size(), 0), exitAtB(B.edges.size(), 0), exitFeeder(n_exit, 0), exitEdgeOf(n_exit, -1), exitSide(n_exit, 0);
@@ -1200,6 +1231,21 @@ extern "C" int evpf_build_graph(
                 }
             }
             DBG("orientation: %d pieces reversed towards the nearer exit\n", nrev);
+            // R32b: a piece that reaches no exit is a dead spur of the skeleton (room corners,
+            // closed rings); it is dropped, otherwise the route resolver reports it.  A piece a
+            // source depends on stays, so the BFS below reports the unreachable source instead.
+            int ndead = 0;
+            for (int t = 0; t < total; ++t) {
+                Seg& sg = B.segs[(size_t)t];
+                if (sg.dead || dist[(size_t)t] < 1e17) continue;
+                bool keep = false;
+                for (int s = 0; s < n_src && !keep; ++s) {
+                    if (srcPiece[s] == t + 1 || srcFeeder[s] == t + 1) keep = true;
+                    if (srcFeeder[s] > 0 && B.segs[(size_t)srcFeeder[s] - 1].next1 == t + 1) keep = true;
+                }
+                if (!keep) { sg.dead = true; ++ndead; }
+            }
+            DBG("orientation: %d dead spur pieces dropped\n", ndead);
         }
 
 
@@ -1275,7 +1321,11 @@ extern "C" int evpf_build_graph(
         for (int s = 0; s < n_src; ++s) src_entry[s] = (srcPiece[s] > 0) ? newId[(size_t)srcPiece[s] - 1] : 0;
         *n_seg = (int)perm.size();
         return EVPF_OK;
+    } catch (const std::exception& e) {
+        DBG("builder exception: %s\n", e.what());
+        return EVPF_ERR_INTERNAL;
     } catch (...) {
+        DBG("builder exception: unknown\n");
         return EVPF_ERR_INTERNAL;
     }
 }

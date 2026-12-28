@@ -836,17 +836,24 @@ SUBROUTINE EVP_AUTO_BUILD(NEX, NHR, NAUTO)
       OZ1 = MIN(OB%Z1,OB%Z2); OZ2 = MAX(OB%Z1,OB%Z2)
       IF (OZ2 <= ZF + EPSG) CYCLE                              ! целиком ниже пола
       IF (OZ1 - ZF >= EVP_MINHEAD - EPSG) CYCLE                ! напор под препятствием достаточен
+      ! R32b: широкая стена блокирует клетки, чьи центры попадают внутрь стены
+      ! (проём между стенами не может закрыться затронутыми по краю клетками),
+      ! тонкая стена (уже шага) - клетку своей середины, как и раньше
       SX = OX2 - OX1
-      IF (SX < DDX - EPSG) THEN
-         I1 = FLOOR((0.5_EB*(OX1+OX2) - GX0)/DDX); I2 = I1
-      ELSE
-         I1 = FLOOR((OX1 - GX0)/DDX + EPSG); I2 = CEILING((OX2 - GX0)/DDX - EPSG) - 1
+      I1 = FLOOR((0.5_EB*(OX1+OX2) - GX0)/DDX); I2 = I1
+      IF (SX >= DDX - EPSG) THEN
+         I1 = CEILING((OX1 - GX0)/DDX + 0.5_EB - EPSG); I2 = FLOOR((OX2 - GX0)/DDX + 0.5_EB + EPSG)
+         IF (I2 < I1) THEN
+            I1 = FLOOR((0.5_EB*(OX1+OX2) - GX0)/DDX); I2 = I1
+         ENDIF
       ENDIF
       SY = OY2 - OY1
-      IF (SY < DDY - EPSG) THEN
-         J1 = FLOOR((0.5_EB*(OY1+OY2) - GY0)/DDY); J2 = J1
-      ELSE
-         J1 = FLOOR((OY1 - GY0)/DDY + EPSG); J2 = CEILING((OY2 - GY0)/DDY - EPSG) - 1
+      J1 = FLOOR((0.5_EB*(OY1+OY2) - GY0)/DDY); J2 = J1
+      IF (SY >= DDY - EPSG) THEN
+         J1 = CEILING((OY1 - GY0)/DDY + 0.5_EB - EPSG); J2 = FLOOR((OY2 - GY0)/DDY + 0.5_EB + EPSG)
+         IF (J2 < J1) THEN
+            J1 = FLOOR((0.5_EB*(OY1+OY2) - GY0)/DDY); J2 = J1
+         ENDIF
       ENDIF
       I1 = MAX(0,MIN(NX-1,I1)); I2 = MAX(0,MIN(NX-1,I2))
       J1 = MAX(0,MIN(NY-1,J1)); J2 = MAX(0,MIN(NY-1,J2))
@@ -897,7 +904,8 @@ SUBROUTINE EVP_AUTO_BUILD(NEX, NHR, NAUTO)
            C_NSEG, C_NSEG, EVP_AG_SEG, EVP_AG_N1, EVP_AG_N2, EVP_AG_SRC, C_CODE, C_IDX, C_XY)
       C_DXY = C_XY   ! diagnostics of the second call (the first call filled C_DXY already)
    ELSEIF (C_CODE == 0_C_INT) THEN
-      CALL SHUTDOWN('ERROR: AUTO_GRAPH: builder returned no segments')
+      WRITE(MESSAGE,'(A,I6,A,I5,A,I5,A)') 'ERROR: AUTO_GRAPH: builder returned no segments: walkable cells ',NFREE,', grid ',NX,' x ',NY,' (diagnostics: MIN_HEADROOM, thin walls, closed rooms)'
+      CALL SHUTDOWN(MESSAGE)
    ENDIF
    IF (C_CODE /= 0_C_INT) THEN
       SELECT CASE (C_CODE)
@@ -1004,26 +1012,26 @@ SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
             GNAME = 'EVRP'
          ENDIF
          IF (TRIM(EVP_NEXTTXT(2,S)) == 'null') THEN
-            WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.2,A,A,A)') &
+            ! R32b: координаты выгружаются с точностью 1 мкм, чтобы выгруженный граф, прочитанный
+      ! как ручной, воспроизводил расчёт автопостроенного графа
+      WRITE(LU,'(A,A,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F6.2,A,A,A)') &
                "&",GNAME," ID='",TRIM(SG_ID(S)),"', XB=",SG_X1(S),",",SG_X2(S),",",SG_Y1(S),",",SG_Y2(S),",",SG_Z(S),",",SG_Z2(S), &
                ", WIDTH=",SG_B(S),", NEXT='",TRIM(EVP_NEXTTXT(1,S)),"' /"
          ELSE
-            WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.2,A,A,A,A,A)') &
+            WRITE(LU,'(A,A,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F6.2,A,A,A,A,A)') &
                "&",GNAME," ID='",TRIM(SG_ID(S)),"', XB=",SG_X1(S),",",SG_X2(S),",",SG_Y1(S),",",SG_Y2(S),",",SG_Z(S),",",SG_Z2(S), &
                ", WIDTH=",SG_B(S),", NEXT='",TRIM(EVP_NEXTTXT(1,S)),"','",TRIM(EVP_NEXTTXT(2,S)),"' /"
          ENDIF
          CYCLE
       ENDIF
-      X1 = MIN(SG_X1(S),SG_X2(S)); X2 = MAX(SG_X1(S),SG_X2(S))
-      Y1 = MIN(SG_Y1(S),SG_Y2(S)); Y2 = MAX(SG_Y1(S),SG_Y2(S))
-      IF (ABS(X2-X1) < 1.E-9_EB) X2 = X1
-      IF (ABS(Y2-Y1) < 1.E-9_EB) Y2 = Y1
+      X1 = SG_X1(S); X2 = SG_X2(S)   ! R32b: направление x1 -> x2 сохраняется в выгрузке
+      Y1 = SG_Y1(S); Y2 = SG_Y2(S)
       IF (TRIM(EVP_NEXTTXT(2,S)) == 'null') THEN
-         WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A,A,A,A,A)') &
+         WRITE(LU,'(A,A,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F6.3,A,F6.2,A,A,A,A,A)') &
             "&EVSG ID='",TRIM(SG_ID(S)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S), &
             ", WIDTH=",SG_B(S),", KIND='",TRIM(KNAME),"', NEXT='",TRIM(EVP_NEXTTXT(1,S)),"' /"
       ELSE
-         WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A,A,A,A,A,A,A,A)') &
+         WRITE(LU,'(A,A,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F6.3,A,F6.2,A,A,A,A,A,A,A,A)') &
             "&EVSG ID='",TRIM(SG_ID(S)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S), &
             ", WIDTH=",SG_B(S),", KIND='",TRIM(KNAME),"', NEXT='",TRIM(EVP_NEXTTXT(1,S)), &
             "','",TRIM(EVP_NEXTTXT(2,S)),"' /"
@@ -1035,7 +1043,7 @@ SUBROUTINE EVP_AUTO_FILL(NSG, NEX, NHR)
       Y1 = MIN(SG_Y1(S),SG_Y2(S)); Y2 = MAX(SG_Y1(S),SG_Y2(S))
       IF (ABS(X2-X1) < 1.E-9_EB) X2 = X1
       IF (ABS(Y2-Y1) < 1.E-9_EB) Y2 = Y1
-      WRITE(LU,'(A,A,A,F10.3,A,F10.3,A,F10.3,A,F10.3,A,F6.3,A,F6.2,A)') &
+      WRITE(LU,'(A,A,A,F12.6,A,F12.6,A,F12.6,A,F12.6,A,F6.3,A,F6.2,A)') &
          "&EVEX ID='",TRIM(EX_ID(K)),"', XB=",X1,",",X2,",",Y1,",",Y2,",",SG_Z(S),", WIDTH=",SG_B(S), &
          MERGE(", COUNT_ONLY=.TRUE.", "                   ", EX_IONLY(K))," /"
    ENDDO
@@ -1077,7 +1085,7 @@ SUBROUTINE EVP_READ_EVSG
       READ(LU_INPUT, EVSG, END=20, ERR=21, IOSTAT=IOS)
       21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVSG line')
       N = N + 1
-      CALL CHECK_XB(XB)
+      CALL EVP_CHECK_XB_NS(XB, ID)   ! R32b: направление x1 -> x2 сохраняется (без сортировки)
       SG_ID(N) = TRIM(ID)
       SG_X1(N) = XB(1); SG_Y1(N) = XB(3); SG_X2(N) = XB(2); SG_Y2(N) = XB(4); SG_Z(N) = XB(5); SG_Z2(N) = XB(5)
       SG_B(N) = WIDTH
@@ -1101,6 +1109,24 @@ SUBROUTINE EVP_READ_EVSG
    ! в EVP_READ_EVST; построенные AG_nnnn проверяются в EVP_AUTO_FILL
    REWIND(LU_INPUT)
 END SUBROUTINE EVP_READ_EVSG
+
+
+! R32b: проверка координат &EVSG без перестановки пар (конечность чисел); направление
+! движения x1 -> x2 сохраняется как записано, что позволяет вести участок к выходу,
+! расположенному западнее или южнее начала участка
+SUBROUTINE EVP_CHECK_XB_NS(XB, ID)
+   REAL(EB), INTENT(IN) :: XB(6)
+   CHARACTER(60), INTENT(IN) :: ID
+   INTEGER :: I
+   REAL(EB) :: HUGE_V
+   HUGE_V = HUGE(1._EB)
+   DO I = 1, 6
+      IF (.NOT. (XB(I) <= HUGE_V .AND. XB(I) >= -HUGE_V)) THEN
+         WRITE(MESSAGE,'(A,A,A,I2)') 'ERROR: EVSG ',TRIM(ID),': coordinate is not a finite number, pair element ',I
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+   ENDDO
+END SUBROUTINE EVP_CHECK_XB_NS
 
 
 SUBROUTINE EVP_READ_EVST

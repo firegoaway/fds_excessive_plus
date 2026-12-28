@@ -1,0 +1,148 @@
+$ python rerun_compare.py bats
+bats: 18
+
+EXIT=0
+$ python rerun_compare.py check
+A_corridor                         OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B_hall                             OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B0_hall_single_route               OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+B2_hall_doors12                    OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+C_hall_wander                      OK  _evac.csv:same _evac_prot.csv:same _evac_dist.csv:same _evac.out:same
+sweep\sw_open_n1080                OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_open_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_open_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w090_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w090_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w120_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w120_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w150_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w150_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w180_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w180_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w240_n360                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+sweep\sw_w240_n720                 OK  _evac.csv:same _evac_prot.csv:same _evac.out:same
+TOTAL cases 18, mismatches 0
+
+EXIT=0
+$ python reg_full.py reg_fire_new reg_room_fire_new
+reg_fire_new         removed  43,  378 s: STOP: FDS completed successfully (CHID: 54483d3d)
+reg_room_fire_new    removed  27,   65 s: STOP: FDS completed successfully (CHID: room_fire)
+
+pure fire new vs a6b6 (numeric columns):
+  54483d3d_devc.csv            DIFFERENT (291/291 rows)
+  54483d3d_hrr.csv             DIFFERENT (363/363 rows)
+  54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+joint run 1 vs pure fire (whole files):
+  54483d3d_devc.csv            DIFFERENT (291/291 rows)
+  54483d3d_hrr.csv             DIFFERENT (363/363 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+  54483d3d_devc_ctrl_log.csv   IDENTICAL (2 rows)
+joint run 2 vs joint run 1 (whole files):
+  54483d3d_devc.csv            IDENTICAL (291 rows)
+  54483d3d_hrr.csv             IDENTICAL (363 rows)
+  54483d3d_steps.csv           DIFFERENT (1966/1966 rows)
+  54483d3d_evac.csv            IDENTICAL (362 rows)
+  54483d3d_evac.out            DIFFERENT (99/99 rows)
+  54483d3d_evac_prot.csv       IDENTICAL (85 rows)
+joint evac vs drill scenario B:
+  evac.csv (time..end columns) DIFFERENT (402/362 rows)
+room_fire new vs a6b6:
+  room_fire_devc.csv           IDENTICAL (15 rows)
+  room_fire_hrr.csv            IDENTICAL (18 rows)
+  room_fire_steps.csv          DIFFERENT (7/7 rows)
+
+EXIT=0
+MD5 vs R31d baseline: identical 0, different 0, missing 91
+A_corridor__new/vpA.prt5 MISSING
+A_corridor__new/vpA.smv MISSING
+A_corridor__new/vpA_evac.csv MISSING
+A_corridor__new/vpA_evac.out MISSING
+A_corridor__new/vpA_evac_prot.csv MISSING
+B0_hall_single_route__new/vpB0.prt5 MISSING
+B0_hall_single_route__new/vpB0.smv MISSING
+B0_hall_single_route__new/vpB0_evac.csv MISSING
+B0_hall_single_route__new/vpB0_evac.out MISSING
+B0_hall_single_route__new/vpB0_evac_prot.csv MISSING
+B2_hall_doors12__new/vpB2.prt5 MISSING
+B2_hall_doors12__new/vpB2.smv MISSING
+B2_hall_doors12__new/vpB2_evac.csv MISSING
+B2_hall_doors12__new/vpB2_evac.out MISSING
+B2_hall_doors12__new/vpB2_evac_prot.csv MISSING
+B_hall__new/vpB.prt5 MISSING
+B_hall__new/vpB.smv MISSING
+B_hall__new/vpB_evac.csv MISSING
+B_hall__new/vpB_evac.out MISSING
+B_hall__new/vpB_evac_prot.csv MISSING
+C_hall_wander__new/vpC.prt5 MISSING
+C_hall_wander__new/vpC.smv MISSING
+C_hall_wander__new/vpC_evac.csv MISSING
+C_hall_wander__new/vpC_evac.out MISSING
+C_hall_wander__new/vpC_evac_dist.csv MISSING
+C_hall_wander__new/vpC_evac_prot.csv MISSING
+sweep/sw_open_n1080__new/vpsw.prt5 MISSING
+sweep/sw_open_n1080__new/vpsw.smv MISSING
+sweep/sw_open_n1080__new/vpsw_evac.csv MISSING
+sweep/sw_open_n1080__new/vpsw_evac.out MISSING
+sweep/sw_open_n1080__new/vpsw_evac_prot.csv MISSING
+sweep/sw_open_n360__new/vpsw.prt5 MISSING
+sweep/sw_open_n360__new/vpsw.smv MISSING
+sweep/sw_open_n360__new/vpsw_evac.csv MISSING
+sweep/sw_open_n360__new/vpsw_evac.out MISSING
+sweep/sw_open_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_open_n720__new/vpsw.prt5 MISSING
+sweep/sw_open_n720__new/vpsw.smv MISSING
+sweep/sw_open_n720__new/vpsw_evac.csv MISSING
+sweep/sw_open_n720__new/vpsw_evac.out MISSING
+sweep/sw_open_n720__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w090_n360__new/vpsw.prt5 MISSING
+sweep/sw_w090_n360__new/vpsw.smv MISSING
+sweep/sw_w090_n360__new/vpsw_evac.csv MISSING
+sweep/sw_w090_n360__new/vpsw_evac.out MISSING
+sweep/sw_w090_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w090_n720__new/vpsw.prt5 MISSING
+sweep/sw_w090_n720__new/vpsw.smv MISSING
+sweep/sw_w090_n720__new/vpsw_evac.csv MISSING
+sweep/sw_w090_n720__new/vpsw_evac.out MISSING
+sweep/sw_w090_n720__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w120_n360__new/vpsw.prt5 MISSING
+sweep/sw_w120_n360__new/vpsw.smv MISSING
+sweep/sw_w120_n360__new/vpsw_evac.csv MISSING
+sweep/sw_w120_n360__new/vpsw_evac.out MISSING
+sweep/sw_w120_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w120_n720__new/vpsw.prt5 MISSING
+sweep/sw_w120_n720__new/vpsw.smv MISSING
+sweep/sw_w120_n720__new/vpsw_evac.csv MISSING
+sweep/sw_w120_n720__new/vpsw_evac.out MISSING
+sweep/sw_w120_n720__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w150_n360__new/vpsw.prt5 MISSING
+sweep/sw_w150_n360__new/vpsw.smv MISSING
+sweep/sw_w150_n360__new/vpsw_evac.csv MISSING
+sweep/sw_w150_n360__new/vpsw_evac.out MISSING
+sweep/sw_w150_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w150_n720__new/vpsw.prt5 MISSING
+sweep/sw_w150_n720__new/vpsw.smv MISSING
+sweep/sw_w150_n720__new/vpsw_evac.csv MISSING
+sweep/sw_w150_n720__new/vpsw_evac.out MISSING
+sweep/sw_w150_n720__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w180_n360__new/vpsw.prt5 MISSING
+sweep/sw_w180_n360__new/vpsw.smv MISSING
+sweep/sw_w180_n360__new/vpsw_evac.csv MISSING
+sweep/sw_w180_n360__new/vpsw_evac.out MISSING
+sweep/sw_w180_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w180_n720__new/vpsw.prt5 MISSING
+sweep/sw_w180_n720__new/vpsw.smv MISSING
+sweep/sw_w180_n720__new/vpsw_evac.csv MISSING
+sweep/sw_w180_n720__new/vpsw_evac.out MISSING
+sweep/sw_w180_n720__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w240_n360__new/vpsw.prt5 MISSING
+sweep/sw_w240_n360__new/vpsw.smv MISSING
+sweep/sw_w240_n360__new/vpsw_evac.csv MISSING
+sweep/sw_w240_n360__new/vpsw_evac.out MISSING
+sweep/sw_w240_n360__new/vpsw_evac_prot.csv MISSING
+sweep/sw_w240_n720__new/vpsw.prt5 MISSING
+sweep/sw_w240_n720__new/vpsw.smv MISSING
+sweep/sw_w240_n720__new/vpsw_evac.csv MISSING
+sweep/sw_w240_n720__new/vpsw_evac.out MISSING
+sweep/sw_w240_n720__new/vpsw_evac_prot.csv MISSING
+BATS=0 CHECK=0 FIRE=0
