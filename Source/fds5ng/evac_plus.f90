@@ -4735,6 +4735,21 @@ RECURSIVE FUNCTION EVP_FLOW_UPSTREAM(ISEG, SAG, DEPTH) RESULT(RES)
    ENDIF
 END FUNCTION EVP_FLOW_UPSTREAM
 
+! Плотность питающего потока границы: для сквозного участка нулевой длины (проёма)
+! берется наибольшая из плотностей его предшественников, чтобы проём не терял
+! плотность примыкающего потока при передаче людей следующей границе
+RECURSIVE FUNCTION EVP_FLOW_DUP(ISEG, DEPTH) RESULT(DUP)
+   INTEGER, INTENT(IN) :: ISEG, DEPTH
+   REAL(EB) :: DUP
+   INTEGER :: K
+   DUP = FLW_DS(ISEG)
+   IF (SG_LSTART(ISEG) > 0 .OR. SG_NPRE(ISEG) == 0 .OR. DEPTH > 32) RETURN
+   DUP = 0._EB
+   DO K = 1, SG_NPRE(ISEG)
+      DUP = MAX(DUP, EVP_FLOW_DUP(SG_PRE(ISEG,K), DEPTH+1))
+   ENDDO
+END FUNCTION EVP_FLOW_DUP
+
 ! Группа &EVFLOW: кривые скорость/интенсивность как данные (R33, MODE=FLOW)
 SUBROUTINE EVP_READ_EVFLOW
    REAL(EB) :: CAP_AREA, DMIN_SPEED, QCLAMP_LO, QCLAMP_HI
@@ -5027,7 +5042,7 @@ SUBROUTINE EVP_FLOW_STEP(T)
                      BND_CR(B,J) = MIN(BND_CR(B,J) + 1._EB, 1._EB)
                   ELSE
                      WEFF = MIN(SG_B(ISEG), SG_B(B))
-                     DEFF = MAX(FLW_DS(ISEG), FLW_DS(B))
+                     DEFF = MAX(EVP_FLOW_DUP(ISEG, 0), FLW_DS(B))
                      DEFF = MIN(MAX(DEFF, FLW_QLO), FLW_QHI)
                      QT = EVP_FLOW_QTAB(ITB, DEFF, WEFF)
                      BND_CR(B,J) = BND_CR(B,J) + QT*WEFF*EVP_DT/(60._EB*FLW_CAP)
