@@ -323,6 +323,29 @@ MODULE EVACPLUS
         INTEGER, PARAMETER :: EVP_REVNUM = 298
         CHARACTER(255), PARAMETER :: EVP_REVDATE = '(27.12.2026)'
 
+     ! R33: сетевая гидравлическая модель эвакуации (MODE='FLOW')
+     LOGICAL :: EVP_FLOW = .FALSE., EVP_DUMPLINKS = .FALSE.
+     INTEGER :: LU_EVPLNK = 0
+     REAL(EB) :: FLW_CAP = 0.2_EB                  ! CAP_AREA, м2/чел (вместимость и дистанция f/W)
+     REAL(EB) :: FLW_DMIN = 0.15_EB                ! DMIN_SPEED, доля V_TYPE(0)
+     REAL(EB) :: FLW_QLO = 1.9_EB, FLW_QHI = 3.55_EB ! зажим D_eff на границе, чел/м2
+     INTEGER, PARAMETER :: FLW_NPT = 100           ! предел точек таблицы &EVFLOW
+     REAL(EB) :: FLW_DT(4,FLW_NPT) = 0._EB         ! плотность, чел/м2 (1 горизонталь, 2 проём, 3 вниз, 4 вверх)
+     REAL(EB) :: FLW_VT(4,FLW_NPT) = 0._EB         ! скорость, м/мин
+     REAL(EB) :: FLW_QT(4,FLW_NPT) = 0._EB         ! интенсивность, м/мин
+     INTEGER :: FLW_NT(4) = 0                      ! число точек
+     LOGICAL :: FLW_USER(4) = .FALSE.              ! таблица задана во вводе
+     REAL(EB) :: FLW_VMIN(4) = 0._EB               ! полка скорости DMIN_SPEED*V(0), м/мин
+     REAL(EB), ALLOCATABLE :: FLW_NMAX(:)          ! вместимость участка, чел
+     INTEGER, ALLOCATABLE :: FLW_NSEG(:)           ! численность участка (счётная)
+     REAL(EB), ALLOCATABLE :: FLW_DS(:)            ! плотность участка, чел/м2
+     INTEGER, ALLOCATABLE :: FLW_RR(:)             ! указатель round-robin слияний
+     INTEGER, ALLOCATABLE :: FLW_REQ(:,:), FLW_ALW(:,:)  ! заявка и допуск (граница, предшественник)
+     REAL(EB), ALLOCATABLE :: AG_PS(:), AG_PSO(:), AG_SF(:) ! позиция вдоль участка, снимок, множитель скорости
+     INTEGER, ALLOCATABLE :: FLW_ORD(:)            ! порядок людей участка (голова -> хвост)
+     REAL(EB), ALLOCATABLE :: HR_SPD(:)            ! &EVHR SPEED_FACTOR
+
+
 CONTAINS
 
 ! ---------------------------------------------------------------------------
@@ -333,7 +356,7 @@ SUBROUTINE READ_EVAC_PLUS
     INTEGER :: IOS, N, NSG, NST, NRP, NEX, NHR, NSOURCE, NTOT, SEED, NLOCAL, RUNS
     REAL(EB) :: DT, SIGMA_V0, PROTOCOL_DT, RELAX_LEN, CV, PROB
     CHARACTER(30) :: MODE
-    LOGICAL :: OLD_ENGINE, AUTO_GRAPH, DUMP_AUTO_GRAPH
+    LOGICAL :: OLD_ENGINE, AUTO_GRAPH, DUMP_AUTO_GRAPH, DUMP_LINKS
     LOGICAL :: RESCUE, RESCUE_TRIP_LIMIT
     CHARACTER(30) :: RESCUE_ORDER
     REAL(EB) :: RESCUE_T_LOAD, RESCUE_FLOOR_H
@@ -342,7 +365,7 @@ SUBROUTINE READ_EVAC_PLUS
     REAL(EB) :: AUTO_GRAPH_DX
     NAMELIST /EVPL/ DT, MODE, SEED, SIGMA_V0, NLOCAL, PROTOCOL_DT, RELAX_LEN, RUNS, PROB, &
                      AUTO_GRAPH, MIN_HEADROOM, MAX_STEP_HEIGHT, DUMP_AUTO_GRAPH, AUTO_GRAPH_DX, &
-                     RESCUE, RESCUE_ORDER, RESCUE_TRIP_LIMIT, RESCUE_T_LOAD, RESCUE_FLOOR_H
+                     RESCUE, RESCUE_ORDER, RESCUE_TRIP_LIMIT, RESCUE_T_LOAD, RESCUE_FLOOR_H, DUMP_LINKS
 
    IF (.NOT. EVAC_PLUS) THEN
       ! Группы EVAC+ без включения — явная диагностика (молчаливый пропуск недопустим)
@@ -366,6 +389,8 @@ SUBROUTINE READ_EVAC_PLUS
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVPS group requires &MISC EVAC_PLUS=.TRUE.')
       CALL EVP_SCAN_GROUP('EVES', NSOURCE)
       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVES group requires &MISC EVAC_PLUS=.TRUE.')
+       CALL EVP_SCAN_GROUP('EVFLOW', NSOURCE)
+       IF (NSOURCE > 0) CALL SHUTDOWN('ERROR: &EVFLOW group requires &MISC EVAC_PLUS=.TRUE.')
       RETURN
    ENDIF
 
@@ -411,6 +436,7 @@ SUBROUTINE READ_EVAC_PLUS
       RESCUE_TRIP_LIMIT = .TRUE.
       RESCUE_T_LOAD = 0.15_EB
       RESCUE_FLOOR_H = 3.0_EB
+       DUMP_LINKS = .FALSE.       ! R33: файл CHID_evac_links.csv (MODE=FLOW)
    REWIND(LU_INPUT)
    CALL CHECKREAD('EVPL', LU_INPUT, IOS)
    IF (IOS == 0) THEN
@@ -443,6 +469,7 @@ SUBROUTINE READ_EVAC_PLUS
    EVP_RTRIP = RESCUE_TRIP_LIMIT
    EVP_RTLOAD = RESCUE_T_LOAD
    EVP_RFLOORH = RESCUE_FLOOR_H
+    EVP_DUMPLINKS = DUMP_LINKS
    IF (TRIM(RESCUE_ORDER) == 'RANDOM') EVP_RORDER = 1
    ! Таблица П2.10: этаж 1..15 -> 20,11,8,5,5,3,3,2,2,2,2,2,1,1,1; выше 15 — 1
    EVP_TRIPLIM = 1
@@ -455,8 +482,11 @@ SUBROUTINE READ_EVAC_PLUS
         EVP_MODE = 0
      CASE ('WANDER')
         EVP_MODE = 1
+      CASE ('FLOW')
+         EVP_MODE = 2
+         EVP_FLOW = .TRUE.
      CASE DEFAULT
-        CALL SHUTDOWN('ERROR: EVPL MODE must be FIXED or WANDER')
+        CALL SHUTDOWN('ERROR: EVPL MODE must be FIXED, WANDER or FLOW')
      END SELECT
      ! Пакетный стохастический режим (этап 6, решение 15): в WANDER по
      ! умолчанию нормативная серия 100 прогонов (П8); в FIXED серия
@@ -475,6 +505,10 @@ SUBROUTINE READ_EVAC_PLUS
         CALL SHUTDOWN('ERROR: EVPL RUNS>1 requires MODE=WANDER (single deterministic run is not subject to quantile estimate)')
      EVP_RUNS = RUNS
      EVP_PROB = PROB
+    IF (EVP_FLOW) THEN
+       IF (RUNS > 1) CALL SHUTDOWN('ERROR: EVPL MODE=FLOW is deterministic, RUNS must be 1')
+       IF (RESCUE) CALL SHUTDOWN('ERROR: EVPL MODE=FLOW does not support RESCUE')
+    ENDIF
    ALLOCATE(EVP_TSAMP(EVP_RUNS)); ALLOCATE(EVP_TSORT(EVP_RUNS))
    ALLOCATE(EVP_TSAMPR(EVP_RUNS)); EVP_TSAMPR = -1._EB
      EVP_TSAMP = -1._EB
@@ -494,6 +528,7 @@ SUBROUTINE READ_EVAC_PLUS
    CALL EVP_SCAN_GROUP('EVIM', NIM)
    CALL EVP_SCAN_GROUP('EVPS', NPR)
    EVP_NUSER = NSG + NST + NRP + NES
+    IF (EVP_FLOW .AND. NES > 0) CALL SHUTDOWN('ERROR: EVPL MODE=FLOW does not support &EVES escalators')
    IF (EVP_NUSER < 1 .AND. .NOT. EVP_AUTOGRAPH) &
       CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVSG, &EVST, &EVRP or &EVES segment (or &EVPL AUTO_GRAPH=.TRUE.)')
    IF (NEX < 1) CALL SHUTDOWN('ERROR: EVAC+ requires at least one &EVEX exit')
@@ -530,6 +565,7 @@ SUBROUTINE READ_EVAC_PLUS
       ALLOCATE(HR_X1(EVP_NHR)); ALLOCATE(HR_X2(EVP_NHR)); ALLOCATE(HR_Y1(EVP_NHR)); ALLOCATE(HR_Y2(EVP_NHR))
       ALLOCATE(HR_TPRE(EVP_NHR)); ALLOCATE(HR_N(EVP_NHR)); ALLOCATE(HR_IC(EVP_NHR))
       ALLOCATE(HR_IX(EVP_NHR)); ALLOCATE(HR_ISTATE(EVP_NHR))
+       ALLOCATE(HR_SPD(EVP_NHR))
    ENDIF
     SG_ID = 'null'; SG_KIND = 0; SG_NXT = 0; SG_LSTART = 0; SG_NLINK = 0; SG_NPRE = 0
     EVP_NEXTTXT = 'null'; EX_CNT = 0; EX_TLAST = -1._EB; EX_IONLY = .FALSE.
@@ -541,6 +577,7 @@ SUBROUTINE READ_EVAC_PLUS
     CALL EVP_READ_EVEX
     CALL EVP_READ_EVHR
     CALL EVP_READ_EVCP
+    CALL EVP_READ_EVFLOW   ! R33: кривые MODE=FLOW (читается только при MODE=FLOW)
     CALL EVP_READ_EVIM
     CALL EVP_READ_EVPS
     CALL EVP_RESOLVE_CLASSES
@@ -729,13 +766,13 @@ END SUBROUTINE EVP_SCAN_GROUP
 SUBROUTINE EVP_AUTO_PRESCAN(NEX, NHR)
    ! Геометрия выходов (&EVEX) и источников (&EVHR) до распределения массивов
    INTEGER, INTENT(IN) :: NEX, NHR
-   REAL(EB) :: XB(6), WIDTH, T_PRE
+   REAL(EB) :: XB(6), WIDTH, T_PRE, SPEED_FACTOR
    CHARACTER(60) :: ID, EXIT_ID
    CHARACTER(30) :: CLASS
    LOGICAL :: COUNT_ONLY
    INTEGER :: IOS, K, N
    NAMELIST /EVEX/ ID, XB, WIDTH, COUNT_ONLY
-   NAMELIST /EVHR/ ID, XB, N, CLASS, T_PRE, EXIT_ID
+   NAMELIST /EVHR/ ID, XB, N, CLASS, T_PRE, EXIT_ID, SPEED_FACTOR
 
    ALLOCATE(EVP_AG_EXXY(2*MAX(NEX,1)))
    REWIND(LU_INPUT)
@@ -759,7 +796,7 @@ SUBROUTINE EVP_AUTO_PRESCAN(NEX, NHR)
    DO
       CALL CHECKREAD('EVHR', LU_INPUT, IOS)
       IF (IOS == 1) EXIT
-      ID = 'null'; XB = 0._EB; N = 0; CLASS = 'M0-3'; T_PRE = 0._EB; EXIT_ID = 'null'
+      ID = 'null'; XB = 0._EB; N = 0; CLASS = 'M0-3'; T_PRE = 0._EB; EXIT_ID = 'null'; SPEED_FACTOR = 1.0_EB
       READ(LU_INPUT, EVHR, END=20, ERR=22, IOSTAT=IOS)
       22 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVHR line')
       K = K + 1
@@ -1072,16 +1109,16 @@ END SUBROUTINE EVP_KIND_NAME
 SUBROUTINE EVP_READ_EVSG
    REAL(EB) :: XB(6), WIDTH
    CHARACTER(60) :: ID, NEXT(2)
-   CHARACTER(30) :: KIND
+    CHARACTER(30) :: KIND, TYPE
    INTEGER :: IOS, N
-   NAMELIST /EVSG/ ID, XB, WIDTH, KIND, NEXT
+    NAMELIST /EVSG/ ID, XB, WIDTH, KIND, TYPE, NEXT
 
    N = 0
    REWIND(LU_INPUT)
    EVP_SG_LOOP: DO
       CALL CHECKREAD('EVSG', LU_INPUT, IOS)
       IF (IOS == 1) EXIT EVP_SG_LOOP
-      ID = 'null'; XB = 0._EB; WIDTH = 1.0_EB; KIND = 'HORIZONTAL'; NEXT = 'null'
+      ID = 'null'; XB = 0._EB; WIDTH = 1.0_EB; KIND = 'HORIZONTAL'; NEXT = 'null'; TYPE = 'null'
       READ(LU_INPUT, EVSG, END=20, ERR=21, IOSTAT=IOS)
       21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVSG line')
       N = N + 1
@@ -1090,6 +1127,10 @@ SUBROUTINE EVP_READ_EVSG
       SG_X1(N) = XB(1); SG_Y1(N) = XB(3); SG_X2(N) = XB(2); SG_Y2(N) = XB(4); SG_Z(N) = XB(5); SG_Z2(N) = XB(5)
       SG_B(N) = WIDTH
       SG_KIND(N) = EVP_KIND_INDEX(KIND)
+       IF (TRIM(TYPE) /= 'null') THEN   ! R33: TYPE='CORR'|'DOOR'|'STAIR_UP'|'STAIR_DOWN' как синоним KIND
+          IF (KIND /= 'HORIZONTAL') CALL SHUTDOWN('ERROR: EVSG: KIND and TYPE must not both be set')
+          SG_KIND(N) = EVP_KIND_INDEX(TYPE)
+       ENDIF
       IF (SG_KIND(N) >= EVP_KIND_ESCD) CALL SHUTDOWN('ERROR: EVSG: escalator kind must be defined by an &EVES group')
       SG_LEN(N) = SQRT((SG_X2(N)-SG_X1(N))**2 + (SG_Y2(N)-SG_Y1(N))**2)
       IF (WIDTH < 0.7_EB) THEN
@@ -1468,18 +1509,18 @@ END SUBROUTINE EVP_READ_EVEX
 
 
 SUBROUTINE EVP_READ_EVHR
-   REAL(EB) :: XB(6), T_PRE
+   REAL(EB) :: XB(6), T_PRE, SPEED_FACTOR
    CHARACTER(60) :: ID, EXIT_ID
    CHARACTER(30) :: CLASS
    INTEGER :: IOS, J, N
-   NAMELIST /EVHR/ ID, XB, N, CLASS, T_PRE, EXIT_ID
+   NAMELIST /EVHR/ ID, XB, N, CLASS, T_PRE, EXIT_ID, SPEED_FACTOR
 
    J = 0
    REWIND(LU_INPUT)
    EVP_HR_LOOP: DO
       CALL CHECKREAD('EVHR', LU_INPUT, IOS)
       IF (IOS == 1) EXIT EVP_HR_LOOP
-      ID = 'null'; XB = 0._EB; N = 0; CLASS = 'M0-3'; T_PRE = 0._EB; EXIT_ID = 'null'
+      ID = 'null'; XB = 0._EB; N = 0; CLASS = 'M0-3'; T_PRE = 0._EB; EXIT_ID = 'null'; SPEED_FACTOR = 1.0_EB
       READ(LU_INPUT, EVHR, END=20, ERR=21, IOSTAT=IOS)
       21 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVHR line')
       J = J + 1
@@ -1498,6 +1539,9 @@ SUBROUTINE EVP_READ_EVHR
       HR_CLS(J) = TRIM(CLASS)
       HR_EXITID(J) = TRIM(EXIT_ID)
       HR_TPRE(J) = T_PRE
+       IF (SPEED_FACTOR <= 0._EB .OR. SPEED_FACTOR > 3._EB) &
+          CALL SHUTDOWN('ERROR: EVHR SPEED_FACTOR must be within (0,3]')
+       HR_SPD(J) = SPEED_FACTOR   ! R33: множитель свободной скорости (MODE=FLOW)
       ! HR_IC — отложенное разрешение имени класса (EVP_RESOLVE_CLASSES):
       ! пользовательские классы регистрируются строками &EVCP ниже по файлу
       HR_IX(J) = 0
@@ -1979,10 +2023,15 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
       EVP_FREE = K
    ENDDO
    EVP_NALIVE = 0; EVP_NEVAC = 0; EVP_ILABEL = 0; EVP_TLAST = -1._EB
+    IF (EVP_FLOW) CALL EVP_FLOW_INIT
 
     ! Источники с T_PRE <= T_BEGIN размещаются сразу
     DO N = 1, EVP_NHR
-       IF (HR_ISTATE(N) == 0 .AND. HR_TPRE(N) <= T_BEGIN + 1.E-10_EB) CALL EVP_PLACE_SOURCE(N, T_BEGIN)
+       IF (EVP_FLOW) THEN
+          CALL EVP_FLOW_PLACE(N, T_BEGIN)
+       ELSE
+          CALL EVP_PLACE_SOURCE(N, T_BEGIN)
+       END IF
     ENDDO
 
    IF (EVP_RESCUE) THEN
@@ -2300,6 +2349,10 @@ SUBROUTINE EVP_STEP_CORE(T)
    IF (.NOT. EVP_READY) RETURN
    IF (EVP_OUTRUN) EVP_TSTEP = T
    IF (EVP_CLKRATE == 0) CALL SYSTEM_CLOCK(COUNT_RATE=EVP_CLKRATE)
+    IF (EVP_FLOW) THEN
+       CALL EVP_FLOW_STEP(T)
+       RETURN
+    ENDIF
    CALL SYSTEM_CLOCK(COUNT=CLKS)
    CLK0 = CLKS
 
@@ -3282,6 +3335,15 @@ SUBROUTINE EVAC_PLUS_DUMP(T, NM)
    WRITE(LU_PART(NM)) (TA(I),I=1,NPLIM)
    WRITE(LU_PART(NM)) (AP(I,1),I=1,NPLIM),(AP(I,2),I=1,NPLIM),(AP(I,3),I=1,NPLIM),(AP(I,4),I=1,NPLIM)
 
+    IF (EVP_DUMPLINKS .AND. LU_EVPLNK > 0) THEN
+       N = 0
+       DO I = 1, EVP_NAG
+          IF (AG_STATE(I) == 2) CYCLE
+          N = N + 1
+          IF (N > NPLIM) EXIT
+          WRITE(LU_EVPLNK,'(F10.3,A,I8,A,A)') T, ',', AG_ID(I), ',', TRIM(SG_ID(LK_SEG(AG_LINK(I))))
+       ENDDO
+    ENDIF
    DEALLOCATE(AP); DEALLOCATE(ZP); DEALLOCATE(YP); DEALLOCATE(XP); DEALLOCATE(TA)
 END SUBROUTINE EVAC_PLUS_DUMP
 
@@ -3304,8 +3366,10 @@ SUBROUTINE EVAC_PLUS_INIT_DUMPS(TIN)
 !$   EVP_NTH = OMP_GET_MAX_THREADS()
      WRITE(LU_EVPOUT,'(A,I6)')   ' OpenMP threads         : ',EVP_NTH
      WRITE(LU_EVPOUT,'(A,F6.3)') ' Time step DT, s        : ',EVP_DT
-     WRITE(LU_EVPOUT,'(A,I6)')   ' NLOCAL (local density) : ',EVP_NLOCAL
-     IF (EVP_MODE == 0) THEN
+    IF (.NOT. EVP_FLOW) WRITE(LU_EVPOUT,'(A,I6)')   ' NLOCAL (local density) : ',EVP_NLOCAL
+     IF (EVP_FLOW) THEN
+         WRITE(LU_EVPOUT,'(A)')   ' Step mode              : FLOW (network hydraulic model)'
+      ELSEIF (EVP_MODE == 0) THEN
         WRITE(LU_EVPOUT,'(A)')   ' Step mode              : FIXED'
      ELSE
         WRITE(LU_EVPOUT,'(A)')   ' Step mode              : WANDER'
@@ -3365,6 +3429,11 @@ SUBROUTINE EVAC_PLUS_INIT_DUMPS(TIN)
            'GoDistanceEscalatorDown,GoDistanceEscalatorUp,CarryDistanceHorizontal,CarryDistanceStairwayDown,CarryDistanceStairwayUp,'// &
            'CarryDistanceRampDown,CarryDistanceRampUp,CarryDistanceDoorway,CarryDistanceEscalatorDown,CarryDistanceEscalatorUp'
      ENDIF
+      IF (EVP_FLOW .AND. EVP_DUMPLINKS) THEN
+         LU_EVPLNK = GET_FILE_NUMBER()
+         OPEN(LU_EVPLNK, FILE=TRIM(CHID)//'_evac_links.csv', FORM='FORMATTED', STATUS='REPLACE')
+         WRITE(LU_EVPLNK,'(A)') 'Time_s,Agent_id,Segment_id'
+      ENDIF
      EVP_DUMPS_OPEN = .TRUE.
   END SUBROUTINE EVAC_PLUS_INIT_DUMPS
 
@@ -3460,6 +3529,14 @@ SUBROUTINE EVAC_PLUS_FINAL_STATS
         TFIN = MAX(EVP_TSTEP, 0._EB)
         CALL EVP_PROTOCOL_WRITE(TFIN)
      ENDIF
+    IF (EVP_FLOW) THEN
+       WRITE(LU_EVPOUT,'(/A)') ' Flow model parameters (R33)'
+       WRITE(LU_EVPOUT,'(A,F8.4)') '   CAP_AREA, m2/person   : ',FLW_CAP
+       WRITE(LU_EVPOUT,'(A,F8.4)') '   DMIN_SPEED (fraction) : ',FLW_DMIN
+       WRITE(LU_EVPOUT,'(A,F8.3,A,F8.3)') '   Density clamp, p/m2   : ',FLW_QLO,' ..',FLW_QHI
+       WRITE(LU_EVPOUT,'(A,I2,A,I2,A,I2,A,I2)') '   Table points corr/door/sdn/sup: ',FLW_NT(1),' /',FLW_NT(2),' /',FLW_NT(3),' /',FLW_NT(4)
+    ENDIF
+    WRITE(LU_EVPOUT,'(A,I8,A,I8)') '   Path kinds in use (corr/door/sdn/sup, user tables): ',COUNT(FLW_USER),' of 4'
     WRITE(LU_EVPOUT,'(/A)') ' Evacuation summary'
    WRITE(LU_EVPOUT,'(A,I8)')  '   Elementary links   : ',EVP_NLK
    WRITE(LU_EVPOUT,'(A,I8)')  '   Agents generated : ',EVP_ILABEL
@@ -3597,6 +3674,10 @@ SUBROUTINE EVAC_PLUS_FINAL_STATS
        IF (LU_EVPSTF > 0) CLOSE(LU_EVPSTF)
        LU_EVPRSC = 0; LU_EVPSTF = 0
     ENDIF
+    IF (LU_EVPLNK > 0) THEN
+       CLOSE(LU_EVPLNK)
+       LU_EVPLNK = 0
+    ENDIF
     CLOSE(LU_EVPCSV)
     CLOSE(LU_EVPOUT)
     EVP_DUMPS_OPEN = .FALSE.
@@ -3629,6 +3710,7 @@ FUNCTION EVP_KIND_INDEX(KINDSTR) RESULT(IK)
    INTEGER :: IK
    SELECT CASE (TRIM(KINDSTR))
    CASE ('HORIZONTAL'); IK = 1
+    CASE ('CORR');       IK = 1
    CASE ('DOOR');       IK = 2
    CASE ('STAIR_DOWN'); IK = 3
    CASE ('STAIR_UP');   IK = 4
@@ -4505,6 +4587,574 @@ SUBROUTINE GET_REV_EVACP(REV_NUMBER, REV_DATE)
       WRITE(REV_DATE,'(A)') EVP_REVDATE
    ENDIF
 END SUBROUTINE GET_REV_EVACP
+
+! ---------------------------------------------------------------------------
+! R33: сетевая гидравлическая модель эвакуации (MODE='FLOW'). Второй движок
+! EVAC+: граф участков (&EVSG/&EVST/&EVRP либо AUTO_GRAPH), источники (&EVHR),
+! маршруты и очереди границ общие с агентной моделью; заменяются закон
+! движения и пропуск границ. Плотность участка D = N/(L*W), чел/м2; скорость
+! V_TYPE(D) по таблицам &EVFLOW (линейная интерполяция, экстраполяция
+! запрещена - плато), полка v >= DMIN_SPEED*V(0); очередь вдоль оси с
+! дистанцией f/W между людьми, обгон не моделируется; граница - накопитель
+! кредита credit += q_TYPE(D_eff)*W_eff*dT/(60*f), D_eff = max(D_i, D_j) зажат
+! [QCLAMP_LO, QCLAMP_HI]; конфликт слияний - round-robin по входящим границам.
+! Обновление синхронное: позиции считаются от снимка на начало шага.
+! ---------------------------------------------------------------------------
+
+! Индекс таблицы FLOW по виду пути участка (пандусы - как горизонтальный путь)
+FUNCTION EVP_FLOW_IT(IK) RESULT(IT)
+   INTEGER, INTENT(IN) :: IK
+   INTEGER :: IT
+   SELECT CASE (IK)
+   CASE (2);      IT = 2
+   CASE (3);      IT = 3
+   CASE (4);      IT = 4
+   CASE DEFAULT;  IT = 1
+   END SELECT
+END FUNCTION EVP_FLOW_IT
+
+! Скорость V_TYPE(D), м/мин: линейная интерполяция, за пределами таблицы - плато
+FUNCTION EVP_FLOW_VTAB(IT, D) RESULT(V)
+   INTEGER, INTENT(IN) :: IT
+   REAL(EB), INTENT(IN) :: D
+   REAL(EB) :: V
+   INTEGER :: N, K
+   N = FLW_NT(IT)
+   IF (N <= 1) THEN
+      V = FLW_VT(IT,1)
+   ELSEIF (D <= FLW_DT(IT,1)) THEN
+      V = FLW_VT(IT,1)
+   ELSEIF (D >= FLW_DT(IT,N)) THEN
+      V = FLW_VT(IT,N)
+   ELSE
+      V = FLW_VT(IT,N)
+      DO K = 2, N
+         IF (D <= FLW_DT(IT,K)) THEN
+            V = FLW_VT(IT,K-1) + (FLW_VT(IT,K)-FLW_VT(IT,K-1))*(D-FLW_DT(IT,K-1))/(FLW_DT(IT,K)-FLW_DT(IT,K-1))
+            EXIT
+         ENDIF
+      ENDDO
+   ENDIF
+END FUNCTION EVP_FLOW_VTAB
+
+! Интенсивность q_TYPE(D), м/мин (П2.2: q = D*f*V, ограничена q_max П2.8);
+! при плотности перед границей выше 0.9 м2/м2 - режим скопления, q <= q_Dmax
+! по эффективной ширине границы (П2.8)
+FUNCTION EVP_FLOW_QTAB(IT, D, WEFF) RESULT(Q)
+   INTEGER, INTENT(IN) :: IT
+   REAL(EB), INTENT(IN) :: D, WEFF
+   REAL(EB) :: Q
+   INTEGER :: N, K
+   N = FLW_NT(IT)
+   IF (N <= 1) THEN
+      Q = FLW_QT(IT,1)
+   ELSEIF (D <= FLW_DT(IT,1)) THEN
+      Q = FLW_QT(IT,1)
+   ELSEIF (D >= FLW_DT(IT,N)) THEN
+      Q = FLW_QT(IT,N)
+   ELSE
+      Q = FLW_QT(IT,N)
+      DO K = 2, N
+         IF (D <= FLW_DT(IT,K)) THEN
+            Q = FLW_QT(IT,K-1) + (FLW_QT(IT,K)-FLW_QT(IT,K-1))*(D-FLW_DT(IT,K-1))/(FLW_DT(IT,K)-FLW_DT(IT,K-1))
+            EXIT
+         ENDIF
+      ENDDO
+   ENDIF
+   IF (D*FLW_CAP > 0.9_EB) Q = MIN(Q, EVP_QDMAX_OF(IT, WEFF))
+END FUNCTION EVP_FLOW_QTAB
+
+! Таблицы по умолчанию: формула (П2.1) с параметрами группы М0-3 таблицы П2.6,
+! коэффициент влияния проёма m (П2.1), пределы q_max/q_Dmax (П2.8); сетка
+! плотности 0..9 чел/м2 с шагом 0.1. Таблица задаётся во вводе - default не строится
+SUBROUTINE EVP_FLOW_DEFAULTS
+   INTEGER :: IT, K
+   REAL(EB) :: V0, A, D0, D, DM, V, Q
+   DO IT = 1, 4
+      IF (FLW_USER(IT)) CYCLE
+      V0 = CLS(3)%V0(IT)
+      A  = CLS(3)%AV(IT)
+      D0 = CLS(3)%D0(IT)
+      FLW_NT(IT) = 91
+      DO K = 0, 90
+         D = 0.1_EB*REAL(K,EB)
+         DM = D*FLW_CAP
+         IF (D <= D0 .OR. D < 1.E-10_EB) THEN
+            V = V0
+         ELSE
+            V = V0*(1._EB - A*LOG(D/D0))
+         ENDIF
+         IF (IT == 2 .AND. DM >= 0.5_EB) V = V*(1.25_EB - 0.05_EB*DM)
+         IF (D > 1.E-10_EB) V = MIN(V, EVP_QMAX(IT)/(D*FLW_CAP))
+         IF (DM > 0.9_EB .AND. D > 1.E-10_EB .AND. IT /= 2) V = MIN(V, EVP_QDMAXF(IT)/(D*FLW_CAP))
+         V = MAX(V, 0._EB)
+         FLW_DT(IT,K+1) = D
+         FLW_VT(IT,K+1) = V
+         Q = MIN(D*FLW_CAP*V, EVP_QMAX(IT))
+         FLW_QT(IT,K+1) = Q
+      ENDDO
+   ENDDO
+END SUBROUTINE EVP_FLOW_DEFAULTS
+
+! Запоминание таблицы из &EVFLOW (плотности строго возрастают, 2..FLW_NPT точек)
+SUBROUTINE EVP_FLOW_SET_TAB(IT, N, D, V, Q)
+   INTEGER, INTENT(IN) :: IT, N
+   REAL(EB), INTENT(IN) :: D(FLW_NPT), V(FLW_NPT), Q(FLW_NPT)
+   INTEGER :: K
+   IF (N == 0) RETURN
+   IF (N < 2 .OR. N > FLW_NPT) CALL SHUTDOWN('ERROR: EVFLOW: a table needs 2..100 points')
+   DO K = 1, N
+      IF (D(K) < 0._EB .OR. V(K) < 0._EB .OR. Q(K) < 0._EB) CALL SHUTDOWN('ERROR: EVFLOW: negative table point')
+      IF (K > 1 .AND. D(K) <= D(K-1)) CALL SHUTDOWN('ERROR: EVFLOW: table densities must increase')
+      FLW_DT(IT,K) = D(K)
+      FLW_VT(IT,K) = V(K)
+      FLW_QT(IT,K) = Q(K)
+   ENDDO
+   FLW_NT(IT) = N
+   FLW_USER(IT) = .TRUE.
+END SUBROUTINE EVP_FLOW_SET_TAB
+
+! Агент на участке SAG относится к питающему потоку границы ISEG с учётом
+! сквозных участков нулевой длины (проём передаёт людей дальше, не меняя звена)
+RECURSIVE FUNCTION EVP_FLOW_UPSTREAM(ISEG, SAG, DEPTH) RESULT(RES)
+   INTEGER, INTENT(IN) :: ISEG, SAG, DEPTH
+   LOGICAL :: RES
+   INTEGER :: K
+   IF (SAG == ISEG) THEN
+      RES = .TRUE.
+   ELSEIF (SG_LSTART(ISEG) > 0 .OR. SG_NPRE(ISEG) == 0 .OR. DEPTH > 32) THEN
+      RES = .FALSE.      ! глубина ограничена: встречные связи сквозных проёмов не зацикливают обход
+   ELSE
+      RES = .FALSE.
+      DO K = 1, SG_NPRE(ISEG)
+         IF (EVP_FLOW_UPSTREAM(SG_PRE(ISEG,K), SAG, DEPTH+1)) THEN
+            RES = .TRUE.
+            RETURN
+         ENDIF
+      ENDDO
+   ENDIF
+END FUNCTION EVP_FLOW_UPSTREAM
+
+! Группа &EVFLOW: кривые скорость/интенсивность как данные (R33, MODE=FLOW)
+SUBROUTINE EVP_READ_EVFLOW
+   REAL(EB) :: CAP_AREA, DMIN_SPEED, QCLAMP_LO, QCLAMP_HI
+   REAL(EB) :: D_CORR(FLW_NPT), V_CORR(FLW_NPT), Q_CORR(FLW_NPT)
+   REAL(EB) :: D_DOOR(FLW_NPT), V_DOOR(FLW_NPT), Q_DOOR(FLW_NPT)
+   REAL(EB) :: D_SUP(FLW_NPT), V_SUP(FLW_NPT), Q_SUP(FLW_NPT)
+   REAL(EB) :: D_SDN(FLW_NPT), V_SDN(FLW_NPT), Q_SDN(FLW_NPT)
+   INTEGER :: N_CORR, N_DOOR, N_SUP, N_SDN
+   INTEGER :: IOS
+   NAMELIST /EVFLOW/ CAP_AREA, DMIN_SPEED, QCLAMP_LO, QCLAMP_HI, &
+                      N_CORR, D_CORR, V_CORR, Q_CORR, N_DOOR, D_DOOR, V_DOOR, Q_DOOR, &
+                      N_SUP, D_SUP, V_SUP, Q_SUP, N_SDN, D_SDN, V_SDN, Q_SDN
+   IF (.NOT. EVP_FLOW) RETURN
+   CAP_AREA = 0.2_EB
+   DMIN_SPEED = 0.15_EB
+   QCLAMP_LO = 1.9_EB
+   QCLAMP_HI = 3.55_EB
+   N_CORR = 0; N_DOOR = 0; N_SUP = 0; N_SDN = 0
+   D_CORR = 0._EB; V_CORR = 0._EB; Q_CORR = 0._EB
+   D_DOOR = 0._EB; V_DOOR = 0._EB; Q_DOOR = 0._EB
+   D_SUP = 0._EB; V_SUP = 0._EB; Q_SUP = 0._EB
+   D_SDN = 0._EB; V_SDN = 0._EB; Q_SDN = 0._EB
+   REWIND(LU_INPUT)
+   CALL CHECKREAD('EVFLOW', LU_INPUT, IOS)
+   IF (IOS == 0) THEN
+      READ(LU_INPUT, EVFLOW, END=10, ERR=11, IOSTAT=IOS)
+      11 IF (IOS > 0) CALL SHUTDOWN('ERROR: Problem with EVFLOW line')
+   ENDIF
+   10 CONTINUE
+   REWIND(LU_INPUT)
+   IF (CAP_AREA < 0.02_EB .OR. CAP_AREA > 1._EB) CALL SHUTDOWN('ERROR: EVFLOW CAP_AREA must be within [0.02,1] m2')
+   IF (DMIN_SPEED < 0._EB .OR. DMIN_SPEED >= 1._EB) CALL SHUTDOWN('ERROR: EVFLOW DMIN_SPEED must be within [0,1)')
+   IF (QCLAMP_LO <= 0._EB .OR. QCLAMP_HI <= QCLAMP_LO .OR. QCLAMP_HI > 20._EB) &
+      CALL SHUTDOWN('ERROR: EVFLOW QCLAMP_LO/QCLAMP_HI must satisfy 0 < LO < HI <= 20')
+   FLW_CAP = CAP_AREA
+   FLW_DMIN = DMIN_SPEED
+   FLW_QLO = QCLAMP_LO
+   FLW_QHI = QCLAMP_HI
+   CALL EVP_FLOW_SET_TAB(1, N_CORR, D_CORR, V_CORR, Q_CORR)
+   CALL EVP_FLOW_SET_TAB(2, N_DOOR, D_DOOR, V_DOOR, Q_DOOR)
+   CALL EVP_FLOW_SET_TAB(3, N_SDN, D_SDN, V_SDN, Q_SDN)
+   CALL EVP_FLOW_SET_TAB(4, N_SUP, D_SUP, V_SUP, Q_SUP)
+END SUBROUTINE EVP_READ_EVFLOW
+
+! Инициализация FLOW: вместимости участков, таблицы, полка скорости
+SUBROUTINE EVP_FLOW_INIT
+   INTEGER :: S, IT
+   ALLOCATE(FLW_NMAX(EVP_NSGTOT))
+   ALLOCATE(FLW_NSEG(EVP_NSGTOT))
+   ALLOCATE(FLW_DS(EVP_NSGTOT))
+   ALLOCATE(FLW_RR(EVP_NSGTOT))
+   ALLOCATE(FLW_REQ(EVP_NSGTOT,EVP_MAXPRE))
+   ALLOCATE(FLW_ALW(EVP_NSGTOT,EVP_MAXPRE))
+   ALLOCATE(AG_PS(EVP_NAGMAX))
+   ALLOCATE(AG_PSO(EVP_NAGMAX))
+   ALLOCATE(AG_SF(EVP_NAGMAX))
+   ALLOCATE(FLW_ORD(EVP_NAGMAX))
+   AG_PS = 0._EB
+   AG_PSO = 0._EB
+   AG_SF = 1._EB
+   FLW_NSEG = 0
+   FLW_DS = 0._EB
+   FLW_RR = 1
+   FLW_REQ = 0
+   FLW_ALW = 0
+   DO S = 1, EVP_NSGTOT
+      IF (SG_LSTART(S) > 0) THEN
+         FLW_NMAX(S) = REAL(FLOOR(SG_LEN(S)*SG_B(S)/FLW_CAP),EB)
+      ELSE
+         FLW_NMAX(S) = HUGE(1._EB)   ! сквозной участок нулевой длины и выход
+      ENDIF
+   ENDDO
+   CALL EVP_FLOW_DEFAULTS
+   DO S = 1, EVP_NSGTOT
+      IF (SG_KIND(S) == EVP_KIND_EXIT) THEN
+         IT = 2
+      ELSE
+         IT = EVP_FLOW_IT(SG_KIND(S))
+      ENDIF
+      IF (FLW_NT(IT) < 1) CALL SHUTDOWN('ERROR: EVFLOW: no speed table for a path kind in use')
+   ENDDO
+   DO IT = 1, 4
+      IF (FLW_NT(IT) >= 1) FLW_VMIN(IT) = FLW_DMIN*FLW_VT(IT,1)
+   ENDDO
+END SUBROUTINE EVP_FLOW_INIT
+
+! Размещение источника: равномерно вдоль покрытия прямоугольника, боковое
+! смещение детерминированное (пять рядов)
+SUBROUTINE EVP_FLOW_PLACE(N, T)
+   INTEGER, INTENT(IN) :: N
+   REAL(EB), INTENT(IN) :: T
+   INTEGER :: K, IEX(1), IPL, S
+   REAL(EB) :: LCOV, DSPACE, ALOC, BLOC, SPAN, ACC, TG, SLOC, WLAT, LAT
+   CALL EVP_SOURCE_COVERAGE(N, LCOV)
+   IF (LCOV < 0.01_EB) THEN
+      WRITE(MESSAGE,'(A,A,A)') 'ERROR: EVHR ',TRIM(HR_ID(N)),': rectangle covers no segment links'
+      CALL SHUTDOWN(MESSAGE)
+   ENDIF
+   DSPACE = LCOV/REAL(HR_N(N),EB)
+   IPL = 1
+   ACC = 0._EB
+   DO K = 1, EVP_NLK
+      CALL EVP_CLIP_LINK(K, HR_X1(N), HR_X2(N), HR_Y1(N), HR_Y2(N), ALOC, BLOC)
+      IF (BLOC <= ALOC) CYCLE
+      ALOC = ALOC*LK_LEN(K)
+      BLOC = BLOC*LK_LEN(K)
+      SPAN = BLOC - ALOC
+      DO WHILE (IPL <= HR_N(N))
+         TG = (REAL(IPL,EB)-0.5_EB)*DSPACE - ACC
+         IF (TG >= SPAN - 1.E-9_EB) EXIT
+         SLOC = ALOC + MAX(TG, 0._EB)
+         S = LK_SEG(K)
+         IF (HR_IX(N) > 0) THEN
+            IEX(1) = HR_IX(N)
+         ELSE
+            IEX = MINLOC(EVP_DEXIT(S,1:EVP_NEX))
+         ENDIF
+         WLAT = MAX(0._EB, LK_B(K)*0.5_EB - 0.2_EB)
+         LAT = (REAL(MOD(IPL-1,5),EB)-2._EB)*0.25_EB*WLAT
+         CALL EVP_FLOW_ADD_AGENT(K, SLOC, LAT, HR_IC(N), IEX(1), T, HR_SPD(N))
+         FLW_NSEG(S) = FLW_NSEG(S) + 1
+         IPL = IPL + 1
+      ENDDO
+      ACC = ACC + SPAN
+      IF (IPL > HR_N(N)) EXIT
+   ENDDO
+   HR_ISTATE(N) = 1
+END SUBROUTINE EVP_FLOW_PLACE
+
+! Добавление человека в свободный слот (позиция вдоль участка AG_PS, множитель AG_SF)
+SUBROUTINE EVP_FLOW_ADD_AGENT(K, SLOC, LAT, IC, IEX, T, SF)
+   INTEGER, INTENT(IN) :: K, IC, IEX
+   REAL(EB), INTENT(IN) :: SLOC, LAT, T, SF
+   INTEGER :: ISLOT, S
+   REAL(EB) :: LL
+   IF (EVP_FREE == 0) CALL SHUTDOWN('ERROR: EVAC+ agent capacity exceeded')
+   ISLOT = EVP_FREE
+   EVP_FREE = AG_QNEXT(ISLOT)
+   AG_LINK(ISLOT) = K
+   AG_S(ISLOT) = MIN(SLOC, LK_LEN(K))
+   AG_LAT(ISLOT) = LAT
+   AG_CLASS(ISLOT) = IC
+   AG_XIT(ISLOT) = IEX
+   AG_STATE(ISLOT) = 0
+   AG_V(ISLOT) = 0._EB
+   AG_TOUT(ISLOT) = -1._EB
+   AG_TW(ISLOT) = 0._EB
+   AG_DIS(ISLOT) = 0
+   AG_PEND(ISLOT) = 0
+   AG_QNEXT(ISLOT) = 0
+   AG_TNEXT(ISLOT) = T
+   S = LK_SEG(K)
+   LL = SG_LEN(S)/REAL(SG_NLINK(S),EB)
+   AG_PS(ISLOT) = REAL(K-SG_LSTART(S),EB)*LL + AG_S(ISLOT)
+   AG_PSO(ISLOT) = AG_PS(ISLOT)
+   AG_SF(ISLOT) = SF
+   SG_NPLACE(S) = SG_NPLACE(S) + 1
+   EVP_CLSGEN(IC) = EVP_CLSGEN(IC) + 1
+   EVP_ILABEL = EVP_ILABEL + 1
+   AG_ID(ISLOT) = EVP_ILABEL
+   EVP_NALIVE = EVP_NALIVE + 1
+END SUBROUTINE EVP_FLOW_ADD_AGENT
+
+! Шаг FLOW: 4 фазы, синхронное обновление
+SUBROUTINE EVP_FLOW_STEP(T)
+   REAL(EB), INTENT(IN) :: T
+   INTEGER :: I, S, N, J, JJ, M, B, ITER, K1, NL, KL, ISEG, NRDY, PB, PP, P, P2, NSG2, IOLD, FOUND, IC, IT, ITB
+   INTEGER :: TOTREQ
+   INTEGER(8) :: CLK0, CLK1
+   LOGICAL :: HANDOFF, IONLY
+   REAL(EB) :: VT, GAP, SN, SA, LL, DEFF, WEFF, QT, FREE
+
+   IF (EVP_OUTRUN) EVP_TSTEP = T
+   IF (EVP_CLKRATE == 0) CALL SYSTEM_CLOCK(COUNT_RATE=EVP_CLKRATE)
+   CALL SYSTEM_CLOCK(COUNT=CLK0)
+
+   DO N = 1, EVP_NHR
+      IF (HR_ISTATE(N) == 0 .AND. T >= HR_TPRE(N) - 1.E-10_EB) CALL EVP_FLOW_PLACE(N, T)
+   ENDDO
+   IF (EVP_NALIVE == 0) RETURN
+
+   ! Фаза 0: плотность участков, чел/м2 (все находящиеся на участке)
+   DO S = 1, EVP_NSGTOT
+      IF (SG_LSTART(S) > 0 .AND. SG_LEN(S) > 0._EB) THEN
+         FLW_DS(S) = REAL(FLW_NSEG(S),EB)/(SG_LEN(S)*SG_B(S))
+      ELSE
+         FLW_DS(S) = 0._EB
+      ENDIF
+   ENDDO
+
+   ! Фаза 1: движение внутри участков, от головы к хвосту; позиция впереди
+   ! идущего - по снимку на начало шага; дистанция до него не меньше f/W
+   AG_PSO(1:EVP_NAG) = AG_PS(1:EVP_NAG)
+   DO S = 1, EVP_NSG
+      IF (SG_LSTART(S) == 0) CYCLE
+      M = 0
+      DO I = 1, EVP_NAG
+         IF (AG_STATE(I) == 2 .OR. AG_STATE(I) == 5) CYCLE
+         IF (LK_SEG(AG_LINK(I)) /= S) CYCLE
+         M = M + 1
+         FLW_ORD(M) = I
+      ENDDO
+      IF (M == 0) CYCLE
+      DO J = 2, M
+         I = FLW_ORD(J)
+         JJ = J - 1
+         DO WHILE (JJ >= 1)
+            P = FLW_ORD(JJ)
+            IF (AG_PSO(P) > AG_PSO(I)) EXIT
+            IF (AG_PSO(P) == AG_PSO(I) .AND. P < I) EXIT
+            FLW_ORD(JJ+1) = P
+            JJ = JJ - 1
+         ENDDO
+         FLW_ORD(JJ+1) = I
+      ENDDO
+      IT = EVP_FLOW_IT(SG_KIND(S))
+      VT = MAX(EVP_FLOW_VTAB(IT, FLW_DS(S)), FLW_VMIN(IT))
+      GAP = FLW_CAP/SG_B(S)
+      NL = SG_NLINK(S)
+      LL = SG_LEN(S)/REAL(NL,EB)
+      SA = 0._EB
+      P2 = 0
+      DO J = 1, M
+         I = FLW_ORD(J)
+         IF (AG_STATE(I) == 1) THEN
+            AG_TW(I) = AG_TW(I) + EVP_DT   ! ожидание в очереди границы (t_з)
+            CYCLE
+         ENDIF
+         AG_V(I) = AG_SF(I)*VT/60._EB
+         SN = AG_PSO(I) + AG_V(I)*EVP_DT
+         IF (P2 > 0) SN = MIN(SN, SA - GAP)
+         SN = MAX(SN, AG_PSO(I))
+         IF (SN >= SG_LEN(S) - 1.E-9_EB) THEN
+            NSG2 = EVP_NH(S, AG_XIT(I))
+            IF (NSG2 <= 0) CALL SHUTDOWN('ERROR: EVAC+ FLOW routing failure at segment end')
+            AG_PS(I) = SG_LEN(S)
+            CALL EVP_QUEUE_APPEND(NSG2, I, SN - SG_LEN(S), .TRUE.)
+            AG_S(I) = LK_LEN(AG_LINK(I))
+         ELSE
+            AG_PS(I) = SN
+            KL = MIN(INT(SN/LL)+1, NL)
+            AG_LINK(I) = SG_LSTART(S) + KL - 1
+            AG_S(I) = SN - REAL(KL-1,EB)*LL
+         ENDIF
+         SA = SN
+         P2 = I
+      ENDDO
+   ENDDO
+
+   ! Фазы 2-4: заявки границ, round-robin слияний, применение; каскадные
+   ! передачи через сквозные проёмы - повторными проходами в том же шаге
+   HANDOFF = .TRUE.
+   ITER = 0
+   DO WHILE (HANDOFF)
+      HANDOFF = .FALSE.
+      ITER = ITER + 1
+      IF (ITER > EVP_NSGTOT + 2) CALL SHUTDOWN('ERROR: EVAC+ FLOW: boundary hand-off did not converge')
+      ! Фаза 2: заявки
+      FLW_REQ = 0
+      DO B = 1, EVP_NSGTOT
+         IF (SG_NPRE(B) == 0) CYCLE
+         IF (BND_QLEN(B) == 0) THEN
+            IF (ITER == 1) BND_CR(B,:) = 0._EB
+            CYCLE
+         ENDIF
+         IF (SG_KIND(B) == EVP_KIND_EXIT) THEN
+            IONLY = EX_IONLY(B-EVP_NSG)
+            FREE = HUGE(1._EB)
+            ITB = 2
+         ELSE
+            IONLY = .FALSE.
+            FREE = FLW_NMAX(B) - REAL(FLW_NSEG(B),EB)
+            ITB = EVP_FLOW_IT(SG_KIND(B))
+         ENDIF
+         DO J = 1, SG_NPRE(B)
+            ISEG = SG_PRE(B,J)
+            NRDY = 0
+            P2 = BND_QHEAD(B)
+            DO WHILE (P2 /= 0)
+               IF (EVP_FLOW_UPSTREAM(ISEG, LK_SEG(AG_LINK(P2)), 0)) NRDY = NRDY + 1
+               P2 = AG_QNEXT(P2)
+            ENDDO
+            IF (NRDY == 0) CYCLE
+            IF (IONLY) THEN
+               BND_CR(B,J) = 0._EB
+               FLW_REQ(B,J) = NRDY
+            ELSE
+               IF (ITER == 1) THEN
+                  IF (FREE <= 0._EB) THEN
+                     BND_CR(B,J) = MIN(BND_CR(B,J) + 1._EB, 1._EB)
+                  ELSE
+                     WEFF = MIN(SG_B(ISEG), SG_B(B))
+                     DEFF = MAX(FLW_DS(ISEG), FLW_DS(B))
+                     DEFF = MIN(MAX(DEFF, FLW_QLO), FLW_QHI)
+                     QT = EVP_FLOW_QTAB(ITB, DEFF, WEFF)
+                     BND_CR(B,J) = BND_CR(B,J) + QT*WEFF*EVP_DT/(60._EB*FLW_CAP)
+                  ENDIF
+               ENDIF
+               IF (BND_CR(B,J) >= REAL(NRDY,EB)) THEN
+                  FLW_REQ(B,J) = NRDY
+               ELSE
+                  FLW_REQ(B,J) = FLOOR(BND_CR(B,J))
+               ENDIF
+            ENDIF
+         ENDDO
+      ENDDO
+      ! Фаза 3: конфликт-резолвер - очерёдность round-robin по входящим границам
+      FLW_ALW = FLW_REQ
+      DO B = 1, EVP_NSGTOT
+         IF (SG_NPRE(B) == 0 .OR. BND_QLEN(B) == 0) CYCLE
+         IF (SG_KIND(B) == EVP_KIND_EXIT .OR. SG_LSTART(B) == 0) CYCLE
+         FREE = FLW_NMAX(B) - REAL(FLW_NSEG(B),EB)
+         TOTREQ = SUM(FLW_REQ(B,1:SG_NPRE(B)))
+         IF (REAL(TOTREQ,EB) <= FREE) CYCLE
+         FLW_ALW(B,1:SG_NPRE(B)) = 0
+         P = FLW_RR(B)
+         DO WHILE (FREE >= 1._EB)
+            FOUND = 0
+            DO JJ = 1, SG_NPRE(B)
+               K1 = P - 1 + JJ
+               IF (K1 > SG_NPRE(B)) K1 = K1 - SG_NPRE(B)
+               IF (FLW_REQ(B,K1) - FLW_ALW(B,K1) > 0) THEN
+                  FOUND = K1
+                  EXIT
+               ENDIF
+            ENDDO
+            IF (FOUND == 0) EXIT
+            FLW_ALW(B,FOUND) = FLW_ALW(B,FOUND) + 1
+            FREE = FREE - 1._EB
+            P = FOUND + 1
+            IF (P > SG_NPRE(B)) P = 1
+         ENDDO
+         FLW_RR(B) = P
+      ENDDO
+      ! Фаза 4: применение
+      DO B = 1, EVP_NSGTOT
+         IF (SG_NPRE(B) == 0) CYCLE
+         DO J = 1, SG_NPRE(B)
+            ISEG = SG_PRE(B,J)
+            NRDY = FLW_ALW(B,J)
+            DO WHILE (NRDY > 0)
+               PB = 0
+               PP = 0
+               P2 = BND_QHEAD(B)
+               DO WHILE (P2 /= 0)
+                  IF (EVP_FLOW_UPSTREAM(ISEG, LK_SEG(AG_LINK(P2)), 0)) THEN
+                     PB = P2
+                     EXIT
+                  ENDIF
+                  PP = P2
+                  P2 = AG_QNEXT(P2)
+               ENDDO
+               IF (PB == 0) EXIT
+               IF (PP == 0) THEN
+                  BND_QHEAD(B) = AG_QNEXT(PB)
+               ELSE
+                  AG_QNEXT(PP) = AG_QNEXT(PB)
+               ENDIF
+               IF (BND_QTAIL(B) == PB) BND_QTAIL(B) = PP
+               BND_QLEN(B) = BND_QLEN(B) - 1
+               BND_CR(B,J) = BND_CR(B,J) - 1._EB
+               IC = AG_CLASS(PB)
+               BND_NPASS(B) = BND_NPASS(B) + 1
+               BND_TWSUM(B) = BND_TWSUM(B) + AG_TW(PB)
+               IF (AG_TW(PB) > BND_TMAXW(B)) BND_TMAXW(B) = AG_TW(PB)
+               AG_TW(PB) = 0._EB
+               NRDY = NRDY - 1
+               IF (SG_KIND(B) == EVP_KIND_EXIT) THEN
+                  IOLD = LK_SEG(AG_LINK(PB))
+                  AG_STATE(PB) = 2
+                  AG_TOUT(PB) = T
+                  EVP_XCNT(AG_LINK(PB)) = EVP_XCNT(AG_LINK(PB)) + 1
+                  EVP_NEVAC = EVP_NEVAC + 1
+                  EVP_NALIVE = EVP_NALIVE - 1
+                  EVP_CLSEVAC(IC) = EVP_CLSEVAC(IC) + 1
+                  EVP_CLSTLAST(IC) = T
+                  SG_NEXIT(IOLD) = SG_NEXIT(IOLD) + 1
+                  EX_CNT(B-EVP_NSG) = EX_CNT(B-EVP_NSG) + 1
+                  EX_TLAST(B-EVP_NSG) = T
+                  EVP_TLAST = T
+                  FLW_NSEG(IOLD) = FLW_NSEG(IOLD) - 1
+                  AG_QNEXT(PB) = EVP_FREE
+                  EVP_FREE = PB
+               ELSEIF (SG_LSTART(B) == 0) THEN
+                  NSG2 = EVP_NH(B, AG_XIT(PB))
+                  IF (NSG2 <= 0) CALL SHUTDOWN('ERROR: EVAC+ FLOW routing failure at pass-through segment')
+                  CALL EVP_QUEUE_APPEND(NSG2, PB, 0._EB, .FALSE.)
+                  AG_PS(PB) = SG_LEN(ISEG)
+                  AG_S(PB) = LK_LEN(AG_LINK(PB))
+                  HANDOFF = .TRUE.
+               ELSE
+                  IOLD = LK_SEG(AG_LINK(PB))
+                  K1 = SG_LSTART(B)
+                  AG_LINK(PB) = K1
+                  AG_S(PB) = 0._EB
+                  AG_PS(PB) = 0._EB
+                  AG_V(PB) = 0._EB
+                  AG_STATE(PB) = 0
+                  FLW_NSEG(IOLD) = FLW_NSEG(IOLD) - 1
+                  FLW_NSEG(B) = FLW_NSEG(B) + 1
+                  SG_NGONE(IOLD) = SG_NGONE(IOLD) + 1
+                  SG_NIN(B) = SG_NIN(B) + 1
+               ENDIF
+            ENDDO
+         ENDDO
+         IF (BND_QHEAD(B) == 0) BND_QTAIL(B) = 0
+      ENDDO
+   ENDDO
+
+   CALL EVP_REFRESH_LINK_COUNTS
+   IF (EVP_OUTRUN .AND. EVP_PROTDT > 0._EB) THEN
+      IF (T >= EVP_TPROT - 1.E-10_EB) THEN
+         CALL EVP_PROTOCOL_WRITE(T)
+         EVP_TPROT = (FLOOR(T/EVP_PROTDT)+1._EB)*EVP_PROTDT
+      ENDIF
+   ENDIF
+   CALL SYSTEM_CLOCK(COUNT=CLK1)
+   EVP_TWALL = EVP_TWALL + REAL(CLK1-CLK0,EB)/REAL(EVP_CLKRATE,EB)
+   EVP_NSTEPS = EVP_NSTEPS + 1
+END SUBROUTINE EVP_FLOW_STEP
 
 END MODULE EVACPLUS
 
