@@ -2025,14 +2025,21 @@ SUBROUTINE EVAC_PLUS_INITIALIZE(NM)
    EVP_NALIVE = 0; EVP_NEVAC = 0; EVP_ILABEL = 0; EVP_TLAST = -1._EB
     IF (EVP_FLOW) CALL EVP_FLOW_INIT
 
-    ! Источники с T_PRE <= T_BEGIN размещаются сразу
-    DO N = 1, EVP_NHR
-       IF (EVP_FLOW) THEN
-          CALL EVP_FLOW_PLACE(N, T_BEGIN)
-       ELSE
-          CALL EVP_PLACE_SOURCE(N, T_BEGIN)
-       END IF
-    ENDDO
+   ! Источники с T_PRE <= T_BEGIN размещаются сразу, остальные активируются в своём шаге (R33a:
+   ! условие T_PRE восстановлено в обеих моделях, в R33 источники размещались все сразу)
+   DO N = 1, EVP_NHR
+      IF (EVP_FLOW .AND. HR_TPRE(N) > T_END + 1.E-10_EB) THEN
+         WRITE(MESSAGE,'(A,A,A)') 'ERROR: EVHR ',TRIM(HR_ID(N)),': T_PRE exceeds T_END'
+         CALL SHUTDOWN(MESSAGE)
+      ENDIF
+      IF (HR_ISTATE(N) == 0 .AND. HR_TPRE(N) <= T_BEGIN + 1.E-10_EB) THEN
+         IF (EVP_FLOW) THEN
+            CALL EVP_FLOW_PLACE(N, T_BEGIN)
+         ELSE
+            CALL EVP_PLACE_SOURCE(N, T_BEGIN)
+         END IF
+      ENDIF
+   ENDDO
 
    IF (EVP_RESCUE) THEN
       ALLOCATE(PR_PATH(2*EVP_NSGTOT+1, MAX(EVP_NPAIR,1)))
