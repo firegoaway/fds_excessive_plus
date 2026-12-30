@@ -273,7 +273,7 @@ MODULE EVACPLUS
 
    ! Источники (&EVHR)
    CHARACTER(60), ALLOCATABLE :: HR_ID(:), HR_CLS(:), HR_EXITID(:)
-   REAL(EB), ALLOCATABLE :: HR_X1(:), HR_X2(:), HR_Y1(:), HR_Y2(:), HR_TPRE(:)
+   REAL(EB), ALLOCATABLE :: HR_X1(:), HR_X2(:), HR_Y1(:), HR_Y2(:), HR_Z1(:), HR_Z2(:), HR_TPRE(:)
    INTEGER, ALLOCATABLE :: HR_N(:), HR_IC(:), HR_IX(:), HR_ISTATE(:)
 
    ! Маршрутизация: расстояние до выхода (м) и следующая вершина по номеру выхода
@@ -563,6 +563,7 @@ SUBROUTINE READ_EVAC_PLUS
    IF (EVP_NHR > 0) THEN
       ALLOCATE(HR_ID(EVP_NHR)); ALLOCATE(HR_CLS(EVP_NHR)); ALLOCATE(HR_EXITID(EVP_NHR))
       ALLOCATE(HR_X1(EVP_NHR)); ALLOCATE(HR_X2(EVP_NHR)); ALLOCATE(HR_Y1(EVP_NHR)); ALLOCATE(HR_Y2(EVP_NHR))
+   ALLOCATE(HR_Z1(EVP_NHR)); ALLOCATE(HR_Z2(EVP_NHR))
       ALLOCATE(HR_TPRE(EVP_NHR)); ALLOCATE(HR_N(EVP_NHR)); ALLOCATE(HR_IC(EVP_NHR))
       ALLOCATE(HR_IX(EVP_NHR)); ALLOCATE(HR_ISTATE(EVP_NHR))
        ALLOCATE(HR_SPD(EVP_NHR))
@@ -1535,6 +1536,7 @@ SUBROUTINE EVP_READ_EVHR
       ENDIF
       HR_ID(J) = TRIM(ID)
       HR_X1(J) = XB(1); HR_X2(J) = XB(2); HR_Y1(J) = XB(3); HR_Y2(J) = XB(4)
+      HR_Z1(J) = MIN(XB(5),XB(6)); HR_Z2(J) = MAX(XB(5),XB(6))   ! R33b: вертикальный интервал источника
       HR_N(J) = N
       HR_CLS(J) = TRIM(CLASS)
       HR_EXITID(J) = TRIM(EXIT_ID)
@@ -2114,6 +2116,23 @@ END SUBROUTINE EVP_BFS
 
 
 ! Сегмент размещения источника: первый сегмент, звенья которого покрыты прямоугольником
+! R33b: допускается ли звено K для источника с вертикальным интервалом [Z1,Z2]:
+! интервал звена [MIN(SG_Z,SG_Z2), MAX(SG_Z,SG_Z2)] должен пересекаться с [Z1,Z2] с допуском
+! EPS_Z (плоские звенья SG_Z2=SG_Z на отметке источника проходят, чужой этаж - нет)
+LOGICAL FUNCTION EVP_Z_OVERLAP(K, Z1, Z2)
+   INTEGER, INTENT(IN) :: K
+   REAL(EB), INTENT(IN) :: Z1, Z2
+   REAL(EB) :: ZL1, ZL2
+   REAL(EB), PARAMETER :: EPS_Z = 0.1_EB
+   INTEGER :: S
+   S = LK_SEG(K)
+   ZL1 = MIN(SG_Z(S), SG_Z2(S)) - EPS_Z
+   ZL2 = MAX(SG_Z(S), SG_Z2(S)) + EPS_Z
+   EVP_Z_OVERLAP = (ZL2 >= Z1 .AND. ZL1 <= Z2)
+END FUNCTION EVP_Z_OVERLAP
+
+
+
 SUBROUTINE EVP_SOURCE_SEGMENT(N, S)
    INTEGER, INTENT(IN) :: N
    INTEGER, INTENT(OUT) :: S
@@ -2122,6 +2141,7 @@ SUBROUTINE EVP_SOURCE_SEGMENT(N, S)
 
    S = 0
    DO K = 1, EVP_NLK
+      IF (.NOT. EVP_Z_OVERLAP(K, HR_Z1(N), HR_Z2(N))) CYCLE   ! R33b: только свой уровень
       CALL EVP_CLIP_LINK(K, HR_X1(N), HR_X2(N), HR_Y1(N), HR_Y2(N), T0, T1)
       IF (T1 > T0) THEN
          S = LK_SEG(K)
@@ -2140,6 +2160,7 @@ SUBROUTINE EVP_SOURCE_COVERAGE(N, LCOV)
 
    LCOV = 0._EB
    DO K = 1, EVP_NLK
+      IF (.NOT. EVP_Z_OVERLAP(K, HR_Z1(N), HR_Z2(N))) CYCLE   ! R33b: только свой уровень
       CALL EVP_CLIP_LINK(K, HR_X1(N), HR_X2(N), HR_Y1(N), HR_Y2(N), T0, T1)
       IF (T1 > T0) LCOV = LCOV + (T1-T0)*LK_LEN(K)
    ENDDO
@@ -2210,6 +2231,7 @@ SUBROUTINE EVP_PLACE_SOURCE(N, T)
     IPL = 1
     ACC = 0._EB
     DO K = 1, EVP_NLK
+       IF (.NOT. EVP_Z_OVERLAP(K, HR_Z1(N), HR_Z2(N))) CYCLE   ! R33b: только свой уровень
        CALL EVP_CLIP_LINK(K, HR_X1(N), HR_X2(N), HR_Y1(N), HR_Y2(N), ALOC, BLOC)
        IF (BLOC <= ALOC) CYCLE
        ALOC = ALOC*LK_LEN(K); BLOC = BLOC*LK_LEN(K)
@@ -4859,6 +4881,7 @@ SUBROUTINE EVP_FLOW_PLACE(N, T)
    IPL = 1
    ACC = 0._EB
    DO K = 1, EVP_NLK
+      IF (.NOT. EVP_Z_OVERLAP(K, HR_Z1(N), HR_Z2(N))) CYCLE   ! R33b: только свой уровень
       CALL EVP_CLIP_LINK(K, HR_X1(N), HR_X2(N), HR_Y1(N), HR_Y2(N), ALOC, BLOC)
       IF (BLOC <= ALOC) CYCLE
       ALOC = ALOC*LK_LEN(K)
