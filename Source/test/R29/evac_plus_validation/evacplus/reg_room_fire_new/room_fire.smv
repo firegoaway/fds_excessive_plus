@@ -2,7 +2,7 @@ TITLE
  ATF Room Fire Test, SVN $Revision$
 
 FDSVERSION
-EXCESSIVE+ R33a
+EXCESSIVE+ R33b
 
 INPF
  room_fire.fds
