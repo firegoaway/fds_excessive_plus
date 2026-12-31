@@ -2330,6 +2330,20 @@ SUBROUTINE EVAC_PLUS_STEP(T)
    EVP_RUNSDONE = EVP_RUNSDONE + 1
    IF (EVP_RUNS <= 1) THEN
       EVP_BATCHDONE = .TRUE.
+      ! R33c: MODE=FLOW, одиночный прогон, все люди эвакуированы и все источники размещены -
+      ! расчёт завершается в этот момент штатным путём FDS: T_END сокращается до текущего
+      ! времени, главный цикл выходит по условию T>=T_END со статусом NO_STOP (строка
+      ! 'STOP: FDS completed successfully', обычный набор файлов). Только при отсутствии
+      ! пожарных сеток и в однопроцессном запуске (NUMPROCS=1); при оставшихся людях, в WANDER (RUNS>1)
+      ! и в агентной модели не действует - там расчёт идёт до T_END как раньше.
+      IF (EVP_FLOW .AND. ALL(EVACUATION_ONLY) .AND. NUMPROCS == 1) THEN
+         T_END = MIN(T_END, T)
+         WRITE(LU_EVPOUT,'(A,F10.2,A)') '   Evacuation completed at, s: ',T,' (all agents evacuated)'
+         IF (MYID == 0) THEN
+            WRITE(MESSAGE,'(A,F10.2,A)') 'EVACUATION COMPLETED AT T = ',T,' s (all agents evacuated)'
+            WRITE(LU_OUTPUT,'(A)') TRIM(MESSAGE)
+         ENDIF
+      ENDIF
       RETURN
    ENDIF
    ! Финальный блок расчётного протокола прогона 1 — до сброса состояния
