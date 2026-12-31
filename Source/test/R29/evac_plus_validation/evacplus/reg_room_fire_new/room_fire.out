@@ -1,8 +1,8 @@
 
  Fire Dynamics Simulator
 
- Compilation Date : 2026-12-30 05:32
- Version          : EXCESSIVE+ R33b Parallel
+ Compilation Date : 2026-12-31 04:08
+ Version          : EXCESSIVE+ R33c Parallel
 
  OpenMP Disabled
 
@@ -366,18 +366,18 @@
 
  Run Time Diagnostics
 
-       Time Step       1   December 30, 2026  05:41:15
+       Time Step       1   December 31, 2026  04:17:19
        ----------------------------------------------
-       CPU/step:     0.922 s, Total CPU:      0.92 s
+       CPU/step:     0.906 s, Total CPU:      0.91 s
        Time step:  0.10206 s, Total time:     0.10 s
        Max CFL number:  0.19E-01 at ( 10, 21, 13)
        Max divergence:  0.41E-04 at ( 49,  8,  7)
        Min divergence: -0.44E-04 at ( 41,  8, 15)
  
  ZONEP z  0 t=     0.1 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -7.11E-05 max:  5.71E-04 avg:  1.02E-04
-       Time Step       2   December 30, 2026  05:41:15
+       Time Step       2   December 31, 2026  04:17:19
        ----------------------------------------------
-       CPU/step:     0.109 s, Total CPU:      1.03 s
+       CPU/step:     0.109 s, Total CPU:      1.02 s
        Time step:  0.10206 s, Total time:     0.20 s
        Max CFL number:  0.19E-01 at ( 10, 21, 13)
        Max divergence:  0.32E+01 at ( 26, 52,  7)
@@ -385,9 +385,9 @@
        Total Heat Release Rate:              1.778 kW
        Radiation Loss to Boundaries:         0.622 kW
  
-       Time Step       3   December 30, 2026  05:41:15
+       Time Step       3   December 31, 2026  04:17:19
        ----------------------------------------------
-       CPU/step:     0.109 s, Total CPU:      1.14 s
+       CPU/step:     0.094 s, Total CPU:      1.11 s
        Time step:  0.10206 s, Total time:     0.31 s
        Max CFL number:  0.36E+00 at ( 26, 52,  7)
        Max divergence:  0.76E+01 at ( 26, 52,  7)
@@ -395,9 +395,9 @@
        Total Heat Release Rate:              4.717 kW
        Radiation Loss to Boundaries:         1.651 kW
  
-       Time Step       4   December 30, 2026  05:41:15
+       Time Step       4   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.156 s, Total CPU:      1.30 s
+       CPU/step:     0.156 s, Total CPU:      1.27 s
        Time step:  0.10206 s, Total time:     0.41 s
        Max CFL number:  0.42E+00 at ( 26, 52,  8)
        Max divergence:  0.60E+01 at ( 26, 52,  7)
@@ -405,9 +405,9 @@
        Total Heat Release Rate:              6.247 kW
        Radiation Loss to Boundaries:         2.096 kW
  
-       Time Step       5   December 30, 2026  05:41:15
+       Time Step       5   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.094 s, Total CPU:      1.39 s
+       CPU/step:     0.094 s, Total CPU:      1.36 s
        Time step:  0.10206 s, Total time:     0.51 s
        Max CFL number:  0.87E+00 at ( 26, 52,  7)
        Max divergence:  0.78E+00 at ( 25, 52,  7)
@@ -415,9 +415,9 @@
        Total Heat Release Rate:              4.348 kW
        Radiation Loss to Boundaries:         4.874 kW
  
-       Time Step       6   December 30, 2026  05:41:15
+       Time Step       6   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.141 s, Total CPU:      1.53 s
+       CPU/step:     0.141 s, Total CPU:      1.50 s
        Time step:  0.03422 s, Total time:     0.54 s
        Max CFL number:  0.63E+00 at ( 26, 52,  7)
        Max divergence:  0.24E+01 at ( 25, 52,  8)
@@ -425,9 +425,9 @@
        Total Heat Release Rate:              5.894 kW
        Radiation Loss to Boundaries:         2.398 kW
  
-       Time Step       7   December 30, 2026  05:41:16
+       Time Step       7   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.156 s, Total CPU:      1.69 s
+       CPU/step:     0.141 s, Total CPU:      1.64 s
        Time step:  0.03764 s, Total time:     0.58 s
        Max CFL number:  0.56E+00 at ( 26, 52,  7)
        Max divergence:  0.16E+01 at ( 26, 52,  7)
@@ -435,9 +435,9 @@
        Total Heat Release Rate:              3.504 kW
        Radiation Loss to Boundaries:         1.905 kW
  
-       Time Step       8   December 30, 2026  05:41:16
+       Time Step       8   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.125 s, Total CPU:      1.81 s
+       CPU/step:     0.109 s, Total CPU:      1.75 s
        Time step:  0.04141 s, Total time:     0.62 s
        Max CFL number:  0.76E+00 at ( 26, 52,  8)
        Max divergence:  0.22E+01 at ( 26, 52,  7)
@@ -445,9 +445,9 @@
        Total Heat Release Rate:              3.004 kW
        Radiation Loss to Boundaries:         1.127 kW
  
-       Time Step       9   December 30, 2026  05:41:16
+       Time Step       9   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.109 s, Total CPU:      1.92 s
+       CPU/step:     0.094 s, Total CPU:      1.84 s
        Time step:  0.04555 s, Total time:     0.67 s
        Max CFL number:  0.98E+00 at ( 26, 52,  8)
        Max divergence:  0.31E+01 at ( 26, 52,  7)
@@ -455,9 +455,9 @@
        Total Heat Release Rate:              4.371 kW
        Radiation Loss to Boundaries:         3.014 kW
  
-       Time Step      10   December 30, 2026  05:41:16
+       Time Step      10   December 31, 2026  04:17:20
        ----------------------------------------------
-       CPU/step:     0.188 s, Total CPU:      2.11 s
+       CPU/step:     0.172 s, Total CPU:      2.02 s
        Time step:  0.03643 s, Total time:     0.71 s
        Max CFL number:  0.87E+00 at ( 26, 52,  9)
        Max divergence:  0.46E+01 at ( 26, 52,  7)
@@ -465,9 +465,9 @@
        Total Heat Release Rate:              5.677 kW
        Radiation Loss to Boundaries:         1.918 kW
  
-       Time Step      20   December 30, 2026  05:41:17
+       Time Step      20   December 31, 2026  04:17:22
        ----------------------------------------------
-       CPU/step:     0.130 s, Total CPU:      3.41 s
+       CPU/step:     0.122 s, Total CPU:      3.23 s
        Time step:  0.03497 s, Total time:     1.06 s
        Max CFL number:  0.87E+00 at ( 26, 52,  9)
        Max divergence:  0.39E+01 at ( 26, 52,  7)
@@ -475,9 +475,9 @@
        Total Heat Release Rate:              4.424 kW
        Radiation Loss to Boundaries:         1.724 kW
  
-       Time Step      30   December 30, 2026  05:41:19
+       Time Step      30   December 31, 2026  04:17:23
        ----------------------------------------------
-       CPU/step:     0.159 s, Total CPU:      5.00 s
+       CPU/step:     0.153 s, Total CPU:      4.77 s
        Time step:  0.03443 s, Total time:     1.38 s
        Max CFL number:  0.92E+00 at ( 26, 52, 17)
        Max divergence:  0.36E+01 at ( 26, 52,  7)
@@ -485,9 +485,9 @@
        Total Heat Release Rate:              4.993 kW
        Radiation Loss to Boundaries:         1.749 kW
  
-       Time Step      40   December 30, 2026  05:41:20
+       Time Step      40   December 31, 2026  04:17:25
        ----------------------------------------------
-       CPU/step:     0.130 s, Total CPU:      6.30 s
+       CPU/step:     0.127 s, Total CPU:      6.03 s
        Time step:  0.03085 s, Total time:     1.70 s
        Max CFL number:  0.87E+00 at ( 26, 52, 18)
        Max divergence:  0.35E+01 at ( 26, 52,  7)
@@ -495,9 +495,9 @@
        Total Heat Release Rate:              6.407 kW
        Radiation Loss to Boundaries:         2.234 kW
  
-       Time Step      50   December 30, 2026  05:41:21
+       Time Step      50   December 31, 2026  04:17:26
        ----------------------------------------------
-       CPU/step:     0.125 s, Total CPU:      7.55 s
+       CPU/step:     0.122 s, Total CPU:      7.25 s
        Time step:  0.03085 s, Total time:     2.01 s
        Max CFL number:  0.87E+00 at ( 26, 52, 17)
        Max divergence:  0.34E+01 at ( 26, 52,  7)
@@ -505,9 +505,9 @@
        Total Heat Release Rate:              7.728 kW
        Radiation Loss to Boundaries:         2.672 kW
  
-       Time Step      60   December 30, 2026  05:41:23
+       Time Step      60   December 31, 2026  04:17:27
        ----------------------------------------------
-       CPU/step:     0.123 s, Total CPU:      8.78 s
+       CPU/step:     0.120 s, Total CPU:      8.45 s
        Time step:  0.03085 s, Total time:     2.32 s
        Max CFL number:  0.88E+00 at ( 26, 52, 17)
        Max divergence:  0.34E+01 at ( 26, 52,  7)
@@ -516,9 +516,9 @@
        Radiation Loss to Boundaries:         3.219 kW
  
  ZONEP z  0 t=     2.3 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -2.15E-01 max:  4.80E+00 avg: -1.10E-03
-       Time Step      70   December 30, 2026  05:41:24
+       Time Step      70   December 31, 2026  04:17:29
        ----------------------------------------------
-       CPU/step:     0.159 s, Total CPU:     10.38 s
+       CPU/step:     0.155 s, Total CPU:     10.00 s
        Time step:  0.03085 s, Total time:     2.63 s
        Max CFL number:  0.86E+00 at ( 26, 52, 17)
        Max divergence:  0.33E+01 at ( 26, 52,  7)
@@ -526,9 +526,9 @@
        Total Heat Release Rate:              9.578 kW
        Radiation Loss to Boundaries:         3.325 kW
  
-       Time Step      80   December 30, 2026  05:41:26
+       Time Step      80   December 31, 2026  04:17:30
        ----------------------------------------------
-       CPU/step:     0.122 s, Total CPU:     11.59 s
+       CPU/step:     0.120 s, Total CPU:     11.20 s
        Time step:  0.03085 s, Total time:     2.94 s
        Max CFL number:  0.87E+00 at ( 26, 52, 17)
        Max divergence:  0.32E+01 at ( 26, 52,  7)
@@ -536,9 +536,9 @@
        Total Heat Release Rate:              9.284 kW
        Radiation Loss to Boundaries:         3.201 kW
  
-       Time Step      90   December 30, 2026  05:41:27
+       Time Step      90   December 31, 2026  04:17:31
        ----------------------------------------------
-       CPU/step:     0.123 s, Total CPU:     12.83 s
+       CPU/step:     0.120 s, Total CPU:     12.41 s
        Time step:  0.03085 s, Total time:     3.25 s
        Max CFL number:  0.87E+00 at ( 26, 52, 17)
        Max divergence:  0.31E+01 at ( 26, 52,  7)
@@ -546,9 +546,9 @@
        Total Heat Release Rate:              9.044 kW
        Radiation Loss to Boundaries:         3.128 kW
  
-       Time Step     100   December 30, 2026  05:41:28
+       Time Step     100   December 31, 2026  04:17:32
        ----------------------------------------------
-       CPU/step:     0.128 s, Total CPU:     14.11 s
+       CPU/step:     0.125 s, Total CPU:     13.66 s
        Time step:  0.03085 s, Total time:     3.55 s
        Max CFL number:  0.84E+00 at ( 26, 52, 17)
        Max divergence:  0.30E+01 at ( 26, 52,  7)
@@ -556,9 +556,9 @@
        Total Heat Release Rate:              8.977 kW
        Radiation Loss to Boundaries:         3.126 kW
  
-       Time Step     200   December 30, 2026  05:41:42
+       Time Step     200   December 31, 2026  04:17:46
        ----------------------------------------------
-       CPU/step:     0.137 s, Total CPU:     27.77 s
+       CPU/step:     0.132 s, Total CPU:     26.83 s
        Time step:  0.03393 s, Total time:     6.89 s
        Max CFL number:  0.88E+00 at ( 26, 52, 19)
        Max divergence:  0.33E+01 at ( 26, 52,  7)
@@ -567,9 +567,9 @@
        Radiation Loss to Boundaries:         3.582 kW
  
  ZONEP z  0 t=     6.9 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -1.10E-01 max:  5.01E+00 avg:  2.35E-03
-       Time Step     300   December 30, 2026  05:41:56
+       Time Step     300   December 31, 2026  04:17:59
        ----------------------------------------------
-       CPU/step:     0.137 s, Total CPU:     41.45 s
+       CPU/step:     0.131 s, Total CPU:     39.97 s
        Time step:  0.03733 s, Total time:    10.29 s
        Max CFL number:  0.86E+00 at ( 26, 52, 19)
        Max divergence:  0.36E+01 at ( 26, 52,  7)
@@ -578,9 +578,9 @@
        Radiation Loss to Boundaries:         3.667 kW
  
  ZONEP z  0 t=    10.3 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -1.16E-01 max:  4.22E+00 avg:  3.89E-03
-       Time Step     400   December 30, 2026  05:42:09
+       Time Step     400   December 31, 2026  04:18:13
        ----------------------------------------------
-       CPU/step:     0.136 s, Total CPU:     55.06 s
+       CPU/step:     0.133 s, Total CPU:     53.25 s
        Time step:  0.03549 s, Total time:    13.90 s
        Max CFL number:  0.83E+00 at ( 26, 52, 17)
        Max divergence:  0.46E+01 at ( 26, 52,  7)
@@ -589,9 +589,9 @@
        Radiation Loss to Boundaries:         4.257 kW
  
  ZONEP z  0 t=    13.9 cells=  61996  K  1:      0.0  K  8:      0.0  K 15:      0.0  K 22:      0.0 |H: -7.37E-02 max:  4.10E+00 avg:  2.63E-03
-       Time Step     430   December 30, 2026  05:42:13
+       Time Step     430   December 31, 2026  04:18:17
        ----------------------------------------------
-       CPU/step:     0.136 s, Total CPU:     59.16 s
+       CPU/step:     0.136 s, Total CPU:     57.33 s
        Time step:  0.03904 s, Total time:    15.00 s
        Max CFL number:  0.84E+00 at ( 25, 52, 17)
        Max divergence:  0.46E+01 at ( 26, 52,  7)
@@ -609,21 +609,21 @@
 
                  CPU (s)        %  
        ----------------------------
-       MAIN        60.09     100.00
-       DIVG         5.34       8.89
-       MASS        12.17      20.25
-       VELO        18.58      30.92
-       PRES         1.11       1.85
-       WALL         4.09       6.81
-       DUMP         5.16       8.58
+       MAIN        58.31     100.00
+       DIVG         5.44       9.32
+       MASS        11.33      19.43
+       VELO        17.42      29.88
+       PRES         1.02       1.74
+       WALL         4.28       7.34
+       DUMP         5.41       9.27
        PART         0.00       0.00
-       RADI        11.62      19.34
-       FIRE         1.08       1.79
+       RADI        11.30      19.37
+       FIRE         1.14       1.96
        COMM         0.00       0.00
-       SubTot      59.16      98.44
+       SubTot      57.33      98.31
 
 
- Time Stepping Wall Clock Time (s):       58.869
- Total Elapsed Wall Clock Time (s):       60.367
+ Time Stepping Wall Clock Time (s):       57.881
+ Total Elapsed Wall Clock Time (s):       59.344
 
 STOP: FDS completed successfully (CHID: room_fire)
